@@ -136,10 +136,14 @@ export function parseCouponInfo(info: ApiCouponInfo): CouponInfo {
     maxCountPerCustomer: Number(info.customerMaxNum ?? 1),
     includeCatalogs: parseInfo(info.catalogIds, info.catalogNames),
     includeBrands: parseInfo(info.brandIds, info.brandNames),
-    includeProducts: String(info.productCodes ?? "").split(" "),
+    includeProducts: String(info.productCodes ?? "")
+      .split(" ")
+      .filter((x) => x.length !== 0),
     excludeCatalogs: parseInfo(info.limitCatalogIds, info.limitCatalogNames),
     excludeBrands: parseInfo(info.limitBrandIds, info.limitBrandNames),
-    excludeProducts: String(info.limitProductCodes ?? "").split(" "),
+    excludeProducts: String(info.limitProductCodes ?? "")
+      .split(" ")
+      .filter((x) => x.length !== 0),
     validFrom: new Date(
       String(info.couponValidBeginTime ?? info.useBeginTime ?? "").replace(" ", "T") + "+08:00",
     ),
@@ -149,7 +153,7 @@ export function parseCouponInfo(info: ApiCouponInfo): CouponInfo {
     totalCount: info.totalCouponNum != null ? Number(info.totalCouponNum) : undefined,
     takenCount: info.receiveCustomerNum != null ? Number(info.receiveCustomerNum) : undefined,
 
-    taken: info.isReceive === true || info.customerCouponId !== null,
+    taken: info.isReceive === true || info.customerCouponId != null,
     used: info.isUse === true,
     valid: info.isInvalid !== true && info.isDelete !== true,
   };

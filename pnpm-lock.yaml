@@ -7,6 +7,10 @@ settings:
 importers:
 
   .:
+    dependencies:
+      '@sveti/blades':
+        specifier: ^3.1.6
+        version: 3.1.6
     devDependencies:
       '@sveltejs/vite-plugin-svelte':
         specifier: ^7.4.0
@@ -648,6 +652,9 @@ packages:
     peerDependencies:
       svelte: ^5.46.4
       vite: ^8.0.0-beta.7 || ^8.0.0
+
+  '@sveti/blades@3.1.6':
+    resolution: {integrity: sha512-o3Wo1NmobV+nb5Civ26ciMt9I/o+XJReduV6puWznaHtVSB3BQQSSpo96zdYSxAPChDwZPvY6TZ7hmYuoS8pxg==}
 
   '@types/estree@1.0.11':
     resolution: {integrity: sha512-YBdNe5JcjYR0sPhJW1QIeRCmI11YhYvaRuGCs9+WCeTTb+Yhb2BE2XMe5/wAqF10FK5g3+q1PDhQABfT7aX0gg==}
@@ -1616,6 +1623,8 @@ snapshots:
       svelte: 5.63.0
       vite: 8.4.6(sass-embedded@2.3.0)
       vitefu: 1.1.4(vite@8.4.6(sass-embedded@2.3.0))
+
+  '@sveti/blades@3.1.6': {}
 
   '@types/estree@1.0.11': {}
 

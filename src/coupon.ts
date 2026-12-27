@@ -106,29 +106,39 @@ export class Coupon {
     if (info.validFrom && now < info.validFrom) return false;
     if (info.validTo && now > info.validTo) return false;
 
-    // 判断MRO
-    if (info.type === "freight" && product.isMro) return false;
-    if (info.type === "mro_freight" && !product.isMro) return false;
+    // 排除产品
+    if (this.isExcluded(product)) return false;
 
-    return this.isIncluded(product) && !this.isExcluded(product);
+    // 运费券，跳过included检查
+    if (info.type === "freight") return !product.isMro;
+    if (info.type === "mro_freight") return product.isMro;
+
+    return this.isIncluded(product);
   }
 
-  applyOnCart(user: UserInfo, products: ProductInfo[]): { applied: boolean; reducedMoney: number } {
+  applyOnCart(
+    user: UserInfo,
+    products: ProductInfo[],
+  ): { applied: boolean; reducedMoney: number; needMoney: number } {
     let accumulatedPrice = 0;
     for (const product of products) {
       if (this.mayUseOnProduct(user, product)) {
         accumulatedPrice += product.totalPrice ?? 0;
       }
     }
-    if (accumulatedPrice <= this.info.minPrice) {
-      return { applied: false, reducedMoney: 0 };
-    }
+    const applied = accumulatedPrice < this.info.minPrice;
+    const needMoney = applied ? 0 : this.info.minPrice - accumulatedPrice;
+    const rawAccumulatedPrice = accumulatedPrice;
+    if (!applied) accumulatedPrice = this.info.minPrice;
+
     let reducedMoney =
       this.info.discountPrice +
       Math.floor(accumulatedPrice * (100 - this.info.discountRatio)) / 100;
     if (this.info.maxDiscountPrice)
       reducedMoney = Math.min(reducedMoney, this.info.maxDiscountPrice);
-    return { applied: true, reducedMoney };
+
+    if (!applied) reducedMoney = rawAccumulatedPrice - (accumulatedPrice - reducedMoney);
+    return { applied, reducedMoney, needMoney };
   }
 
   canTake(user: UserInfo): boolean {

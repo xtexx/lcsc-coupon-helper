@@ -18,7 +18,7 @@
 </script>
 
 <div>
-    <button onclick={startUpdateCache}>更新缓存数据</button>
+    <button onclick={startUpdateCache}>更新数据</button>
     {#if cacheUpdatedAt}
         <span>
             缓存最近更新于<time datetime={cacheUpdatedAt.toISOString()}>
