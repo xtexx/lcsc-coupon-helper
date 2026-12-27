@@ -1,15 +1,7 @@
 <script lang="ts">
-    function greet() {
-        alert("Welcome to Svelte!");
-    }
+    import ActivityCacheStatus from "./components/CacheStatus.svelte";
 </script>
 
-<button onclick={greet}>aa</button>
+<ActivityCacheStatus></ActivityCacheStatus>
 
-<style>
-    button {
-        font-size: 2em;
-        background: red;
-        color: green;
-    }
-</style>
+<style></style>

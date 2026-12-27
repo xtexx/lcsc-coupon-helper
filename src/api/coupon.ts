@@ -1,36 +1,206 @@
-export interface CouponInfo {
+import type { CouponInfo, CouponType } from "../coupon";
+import { MemberLevel, OrderType } from "../types/base";
+import { fetchApi } from "./base";
+
+async function fetchActivityCoupons(): Promise<ApiCouponInfo[]> {
+  const result = await fetchApi<ApiActivityCouponResult>(
+    "https://activity.szlcsc.com/activity/coupon",
+    {
+      couponType: "",
+      sortColumn: "",
+      sortType: "",
+      searchValue: "",
+      searchCatalogStr: "",
+      searchBrandNameStr: "",
+      catalogId: "",
+    },
+  );
+  return Object.values(result.couponModelVOListMap).flat();
+}
+
+interface ApiActivityCouponResult {
+  couponModelVOListMap: Record<string, ApiCouponInfo[]>;
+}
+
+async function fetchCouponList(page: number): Promise<ApiCouponListResult> {
+  return fetchApi<ApiCouponListResult>("https://activity.szlcsc.com/member/couponList/page", {
+    currentPage: page,
+    pageSize: 12,
+    isExpire: false,
+    couponTypeList: "",
+    keywords: "",
+    couponUseStatus: "no",
+  });
+}
+
+interface ApiCouponListResult {
+  pageVO: {
+    dataList: ApiCouponInfo[];
+    totalPage: number;
+  };
+}
+
+async function fetchCouponRule(uuid: string): Promise<ApiCouponInfo> {
+  return fetchApi<ApiCouponInfo>("https://activity.szlcsc.com/member/coupon/rule", { uuid });
+}
+
+type ApiCouponInfo = Partial<{
   couponId: number;
-  uuid: string;
   couponName: string;
-  couponAmount: number;
-  targetUrl: string;
-  grantLevel: string; // split by comma, general,bronzemedal,silvermedal,goldmedal,diamondmedal,lmperialcrown
-  catalogIds: string; // split by comma
-  catalogNames: string; //split by comma
-  brandIds: string; //split by comma
-  brandNames: string; //split by comma
-  minOrderMoney: number;
-  orderType: string; //"dos_order" "group_order" "ics_order" "lc_book_order" "mall_order" "oversea_purchase_order" "purchase_group_order" "s2b_order", split by comma
-  customerMaxNum: number;
-  productCode: string; //split by spaces, C-code
-  limitBrandIds: string; //split by comma
-  limitBrandNames: string; //split by comma
-  couponType: string; //"discount"折扣券"freight""mro_freight"运费"product"商品券（减金额）
-  limitProductCodes: string; //split by spaces, C-code
-  customerType: string; //"all""plus""student_auth"
-  limitRegTime: any; //如果有非null值则报错并忽略
-  limitCatalogIds: string; //split by comma
-  limitCatalogNames: string; //split by comma
-  couponValidBeginTime: string; //2026-12-01 00:00:00
-  couponValidEndTime: string;
-  couponValidType: string; //"time_scope"，其他值报错并忽略
-  useChannel: string; //"all""app"
-  couponDiscount: number; // percentage of discount
-  maxReliefAmount?: number;
-  receiveCustomerNum: number;
+  uuid: string;
+  customerCouponId: number;
   couponActivityName: string;
+  activityName: string;
+  targetUrl: string;
+
+  couponType: string;
+  couponAmount: number;
+  couponDiscount: number;
+  maxReliefAmount: number;
+
+  minOrderMoney: number;
+  useChannel: string;
+  grantLevel: string;
+  customerType: string;
+  orderType: string;
+  customerMaxNum: number;
+  catalogIds: string;
+  catalogNames: string;
+  brandIds: string;
+  brandNames: string;
+  productCodes: string;
+  limitCatalogIds: string;
+  limitCatalogNames: string;
+  limitBrandIds: string;
+  limitBrandNames: string;
+  limitProductCodes: string;
+  limitRegTime: any;
+  couponValidBeginTime: string;
+  couponValidEndTime: string;
+  couponValidType: string;
+  useBeginTime: string;
+  useEndTime: string;
+  totalCouponNum: number;
+  receiveCustomerNum: number;
+
   isReceive: boolean;
   isUse: boolean;
+  isDelete: boolean;
   isInvalid: boolean;
-  totalCouponNum?: number;
+}>;
+
+export function parseCouponInfo(info: ApiCouponInfo): CouponInfo {
+  const parseInfo = (ids: any, names: any): { id: number; name: string }[] => {
+    const idList = String(ids ?? "").split(",");
+    const nameList = String(names ?? "").split(",");
+    return ids == null || ids === ""
+      ? []
+      : idList.map((id, i) => {
+          return { id: Number(id), name: nameList[i] ?? "" };
+        });
+  };
+
+  if (info.limitRegTime != null) {
+    throw new Error(`Unsupported limitRegTime in coupon ${info.couponId}: ${info.limitRegTime}`);
+  }
+  if (info.couponValidType != null && info.couponValidType !== "time_scope") {
+    throw new Error(
+      `Unsupported couponValidType for coupon ${info.couponId}: ${info.couponValidType}`,
+    );
+  }
+
+  return {
+    id: Number(info.couponId),
+    uuid: String(info.uuid ?? ""),
+    name: String(info.couponName ?? ""),
+    activityName: String(info.couponActivityName ?? info.activityName ?? ""),
+    targetUrl: String(info.targetUrl ?? ""),
+
+    type: String(info.couponType ?? "") as CouponType,
+    discountPrice: Number(info.couponAmount ?? 0),
+    discountRatio: Number(info.couponDiscount ?? 100),
+    maxDiscountPrice: info.maxReliefAmount != null ? Number(info.maxReliefAmount) : undefined,
+
+    memberLevels: String(info.grantLevel ?? "general")
+      .split(",")
+      .map((l) => l as MemberLevel),
+    requirePlus: info.customerType === "plus",
+    requireStudent: info.customerType === "student_auth",
+    requireMobile: info.useChannel === "app",
+    orderTypes: info.orderType
+      ? String(info.orderType)
+          .split(",")
+          .map((l) => l as OrderType)
+      : [],
+    minPrice: Number(info.minOrderMoney ?? 0),
+    maxCountPerCustomer: Number(info.customerMaxNum ?? 1),
+    includeCatalogs: parseInfo(info.catalogIds, info.catalogNames),
+    includeBrands: parseInfo(info.brandIds, info.brandNames),
+    includeProducts: String(info.productCodes ?? "").split(" "),
+    excludeCatalogs: parseInfo(info.limitCatalogIds, info.limitCatalogNames),
+    excludeBrands: parseInfo(info.limitBrandIds, info.limitBrandNames),
+    excludeProducts: String(info.limitProductCodes ?? "").split(" "),
+    validFrom: new Date(
+      String(info.couponValidBeginTime ?? info.useBeginTime ?? "").replace(" ", "T") + "+08:00",
+    ),
+    validTo: new Date(
+      String(info.couponValidEndTime ?? info.useEndTime ?? "").replace(" ", "T") + "+08:00",
+    ),
+    totalCount: info.totalCouponNum != null ? Number(info.totalCouponNum) : undefined,
+    takenCount: info.receiveCustomerNum != null ? Number(info.receiveCustomerNum) : undefined,
+
+    taken: info.isReceive === true || info.customerCouponId !== null,
+    used: info.isUse === true,
+    valid: info.isInvalid !== true && info.isDelete !== true,
+  };
+}
+
+export async function fetchActivityCouponsInfo(): Promise<CouponInfo[]> {
+  return (await fetchActivityCoupons())
+    .map((apiInfo) => {
+      try {
+        return parseCouponInfo(apiInfo);
+      } catch (err) {
+        console.warn(`Ignore invalid coupon ${apiInfo?.couponId}`, err);
+        return null;
+      }
+    })
+    .filter((info) => info !== null);
+}
+
+export async function fetchTakenCouponsInfo(): Promise<CouponInfo[]> {
+  const infos: ApiCouponInfo[] = [];
+  let totalPage = 1;
+  for (let page = 1; page <= totalPage; page++) {
+    const resp = await fetchCouponList(page);
+    totalPage = Number(resp.pageVO.totalPage);
+    infos.push(...resp.pageVO.dataList);
+  }
+
+  const BATCH_SIZE = 4;
+
+  const results: (CouponInfo | undefined)[] = [];
+  for (let i = 0; i < infos.length; i += BATCH_SIZE) {
+    results.push(
+      ...(await Promise.all(
+        infos.slice(i, i + BATCH_SIZE).map(async (api) => {
+          try {
+            const rule = await fetchCouponRule(api.uuid!);
+
+            const merged: Record<string, unknown> = {};
+            for (const src of [api, rule]) {
+              for (const [k, v] of Object.entries(src)) {
+                if (v !== undefined) merged[k] = v;
+              }
+            }
+            return parseCouponInfo(merged as ApiCouponInfo);
+          } catch (err) {
+            console.warn(`Ignore invalid coupon ${api?.couponId}`, err);
+            return undefined;
+          }
+        }),
+      )),
+    );
+  }
+  return results.filter((x) => x !== undefined);
 }

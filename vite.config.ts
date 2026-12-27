@@ -14,7 +14,7 @@ export default defineConfig({
       userscript: {
         name: "LCSC Coupon Helper",
         namespace: "https://xtexx.eu.org",
-        match: ["https://www.szlcsc.com/*"],
+        match: ["https://*.szlcsc.com/*"],
       },
       build: {
         externalGlobals: {},

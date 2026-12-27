@@ -9,4 +9,6 @@ const { host, root } = createShadowRoot({ fixed_position: true });
 document.body.append(host);
 root.append(panel);
 
-mount(MainPanel, { target: body });
+const app = document.createElement("div");
+mount(MainPanel, { target: app });
+body.append(app);

@@ -3,6 +3,8 @@
         "Liberation Sans", "Helvetica Neue", "Roboto", "Arial", "Sarasa Gothic", "PingFang SC",
         "Noto Sans CJK", "Segoe UI", "Microsoft YaHei", sans-serif;
     color-scheme: light;
+    text-autospace: normal;
+    text-spacing-trim: normal;
 }
 
 .floating-panel {
@@ -33,7 +35,7 @@
 
     .body {
         padding: 12px;
-        overflow: auto;
+        overflow: scroll;
         flex: 1;
     }
 }
