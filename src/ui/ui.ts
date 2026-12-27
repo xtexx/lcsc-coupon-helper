@@ -1,0 +1,31 @@
+import style from "./style.scss?style";
+
+const cssStyle = new CSSStyleSheet();
+cssStyle.replaceSync(style.textContent);
+
+export interface ShadowRootOptions {
+  style?: HTMLStyleElement;
+  fixed_position?: boolean;
+}
+
+export function createShadowRoot(options: ShadowRootOptions) {
+  const host = document.createElement("div");
+  if (options.fixed_position ?? false) {
+    host.style.position = "fixed";
+    host.style.top = "auto";
+    host.style.left = "auto";
+    host.style.right = "0";
+    host.style.bottom = "0";
+    host.style.zIndex = "2147483647";
+  }
+
+  const shadowRoot = host.attachShadow({ mode: "open" });
+
+  if (options.style) shadowRoot.append(options.style);
+  shadowRoot.adoptedStyleSheets = [cssStyle];
+
+  return {
+    host,
+    root: shadowRoot,
+  };
+}

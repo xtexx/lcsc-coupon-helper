@@ -1,0 +1,29 @@
+{
+  "name": "lcsc-coupon-helper",
+  "version": "0.0.0",
+  "private": true,
+  "description": "立创商城优惠券助手",
+  "author": "xtex",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "check": "svelte-check --tsconfig ./tsconfig.app.json && svelte-check --tsconfig ./tsconfig.node.json",
+    "lint": "oxlint",
+    "lint:fix": "oxlint --fix",
+    "fmt": "oxfmt",
+    "fmt:check": "oxfmt --check"
+  },
+  "devDependencies": {
+    "@sveltejs/vite-plugin-svelte": "^7.4.0",
+    "oxfmt": "^0.84.0",
+    "oxlint": "^1.99.0",
+    "sass-embedded": "^2.3.0",
+    "svelte": "^5.63.0",
+    "svelte-check": "^4.8.2",
+    "typescript": "^6.0.3",
+    "vite": "^8.4.6",
+    "vite-plugin-monkey": "^8.1.1"
+  }
+}
