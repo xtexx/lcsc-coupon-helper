@@ -4,10 +4,10 @@ import type {
   CatalogInfo,
   MemberLevel,
   OrderType,
-  ProductInfo,
   SPN,
   UserInfo,
 } from "../types/base";
+import type { ProductInfo } from "./product.svelte";
 import { cartService } from "./cart.svelte";
 
 export type CouponInfo = {

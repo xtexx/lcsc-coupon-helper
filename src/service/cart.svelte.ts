@@ -1,7 +1,8 @@
 import { fetchCartInfos, fetchCartItems } from "../api/cart";
 import { activityCache, context, userInfo } from "../storage/caches.svelte";
 import { usePersistentStore } from "../storage/storage.svelte";
-import { CartInfo, ProductInfo } from "../types/base";
+import { CartInfo } from "../types/base";
+import { ProductInfo } from "./product.svelte";
 import { Coupon } from "./coupon.svelte";
 
 export class CartService {

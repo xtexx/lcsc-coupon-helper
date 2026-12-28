@@ -1,4 +1,5 @@
-import type { CartInfo, MPN, ProductInfo, SPN } from "../types/base";
+import type { CartInfo, MPN, SPN } from "../types/base";
+import type { ProductInfo } from "../service/product.svelte";
 import { fetchApi } from "./base";
 
 interface ApiCartInfo {
