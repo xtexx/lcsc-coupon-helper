@@ -71,11 +71,15 @@ export function createFloatingWindow(options: FloatingWindowOptions) {
   return { panel, body };
 }
 
-export function createPanel(title: string, component: Component) {
+export function createPanel<Props extends Record<string, unknown>>(
+  title: string,
+  component: Component<Props>,
+  props?: Props,
+) {
   const { host, root } = createShadowRoot({ fixed_position: true });
   document.body.append(host);
   const app = document.createElement("div");
-  const mounted = mount(component, { target: app });
+  const mounted = mount(component, { target: app, props: props as Props });
   const { panel, body } = createFloatingWindow({
     title,
     host,
