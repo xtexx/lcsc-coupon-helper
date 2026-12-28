@@ -153,10 +153,10 @@ export function parseCouponInfo(info: ApiCouponInfo): CouponInfo {
       .filter((x) => x.length !== 0),
     validFrom: new Date(
       String(info.couponValidBeginTime ?? info.useBeginTime ?? "").replace(" ", "T") + "+08:00",
-    ),
+    ).getTime(),
     validTo: new Date(
       String(info.couponValidEndTime ?? info.useEndTime ?? "").replace(" ", "T") + "+08:00",
-    ),
+    ).getTime(),
     totalCount: info.totalCouponNum != null ? Number(info.totalCouponNum) : undefined,
     takenCount: info.receiveCustomerNum != null ? Number(info.receiveCustomerNum) : undefined,
 

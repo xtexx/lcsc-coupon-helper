@@ -36,8 +36,8 @@ export type CouponInfo = {
   excludeCatalogs: CatalogInfo[];
   excludeBrands: BrandInfo[];
   excludeProducts: SPN[];
-  validFrom?: Date;
-  validTo?: Date;
+  validFrom?: number;
+  validTo?: number;
   totalCount?: number;
   takenCount?: number;
   maxCountPerCustomer: number;
@@ -90,6 +90,13 @@ export class Coupon {
     return false;
   }
 
+  matchMemberLevel(user: UserInfo): boolean {
+    return (
+      this.info.memberLevels.includes(user.memberLevel as MemberLevel) ||
+      this.info.memberLevels.includes("general")
+    );
+  }
+
   canUseOn(user: UserInfo, product: ProductInfo): boolean {
     const info = this.info;
 
@@ -112,7 +119,7 @@ export class Coupon {
     if (!info.orderTypes.includes("mall_order")) return false;
 
     // 有效期
-    const now = new Date();
+    const now = Date.now();
     if (info.validFrom && now < info.validFrom) return false;
     if (info.validTo && now > info.validTo) return false;
 
