@@ -1,0 +1,316 @@
+import { Product } from "./product.svelte";
+
+type PlanOption = {
+  tier: number;
+  index: number;
+  count: number;
+  cost: number;
+};
+
+export type PurchasePlanItem = {
+  product: Product;
+  count: number;
+  price: number;
+};
+
+export type PurchasePlan = {
+  items: PurchasePlanItem[];
+  totalPrice: number;
+};
+
+type PriceTier = {
+  firstCount: number;
+  skip: number;
+  length: number;
+  firstCost: number;
+  step: number;
+};
+
+function buildTiers(product: Product): PriceTier[] {
+  const { minBuyCount, splitRatio, stockCount, maxBuyCount } = product.info;
+  if (splitRatio <= 0) return [];
+  const upper = Math.min(stockCount, maxBuyCount ?? Infinity);
+  const table = product.info.discount ? product.info.discount.prices : product.info.prices;
+  const tiers: PriceTier[] = [];
+  for (const range of table) {
+    const low = Math.max(range.minCount, minBuyCount, 1);
+    const high = Math.min(range.maxCount ?? Infinity, upper);
+    if (low > high) continue;
+    const firstCount = minBuyCount + Math.ceil((low - minBuyCount) / splitRatio) * splitRatio;
+    if (firstCount > high) continue;
+    const unitCents = Math.round(range.price * 100);
+    if (unitCents <= 0) continue;
+    tiers.push({
+      firstCount,
+      skip: splitRatio,
+      length: Math.floor((high - firstCount) / splitRatio),
+      firstCost: firstCount * unitCents,
+      step: splitRatio * unitCents,
+    });
+  }
+  return tiers;
+}
+
+function optionAt(tier: PriceTier, tierIndex: number, index: number): PlanOption {
+  return {
+    tier: tierIndex,
+    index,
+    count: tier.firstCount + index * tier.skip,
+    cost: tier.firstCost + index * tier.step,
+  };
+}
+
+function cheapOptionsFor(tiers: PriceTier[], limit: number): PlanOption[] {
+  const options: PlanOption[] = [];
+  for (let tierIndex = 0; tierIndex < tiers.length; tierIndex++) {
+    const tier = tiers[tierIndex];
+    const take = Math.min(limit, tier.length + 1);
+    for (let index = 0; index < take; index++) options.push(optionAt(tier, tierIndex, index));
+  }
+  options.sort((a, b) => a.cost - b.cost || a.tier - b.tier || a.index - b.index);
+  return options.slice(0, limit);
+}
+
+function insertCost(costs: Float64Array, count: number, limit: number, cost: number): number {
+  if (count >= limit && cost >= costs[limit - 1]) return count;
+  let pos = count < limit ? count : limit - 1;
+  while (pos > 0 && costs[pos - 1] > cost) pos--;
+  const nextCount = Math.min(limit, count + 1);
+  for (let i = nextCount - 1; i > pos; i--) costs[i] = costs[i - 1];
+  costs[pos] = cost;
+  return nextCount;
+}
+
+function addTierCounts(
+  previous: Uint32Array,
+  next: Uint32Array,
+  tier: PriceTier,
+  target: number,
+  limit: number,
+) {
+  if (tier.firstCost >= target) return;
+  const window = (tier.length + 1) * tier.step;
+  for (let residue = 0; residue < tier.step && residue < target; residue++) {
+    let sum = 0;
+    for (let state = residue; state < target; state += tier.step) {
+      const addIndex = state - tier.firstCost;
+      if (addIndex >= 0) sum += previous[addIndex];
+      const removeIndex = addIndex - window;
+      if (removeIndex >= 0) sum -= previous[removeIndex];
+      if (sum > 0) {
+        const value = next[state] + sum;
+        next[state] = value >= limit ? limit : value;
+      }
+    }
+  }
+}
+
+type Layer = {
+  counts: Uint32Array;
+  targetCosts: Float64Array;
+};
+
+function findCostRange(costs: Float64Array, count: number, value: number) {
+  let first = -1;
+  let total = 0;
+  for (let i = 0; i < count; i++) {
+    if (costs[i] === value) {
+      if (first < 0) first = i;
+      total++;
+    }
+  }
+  return [first, total] as const;
+}
+
+export function findClosestPurchasePlans(
+  products: Product[],
+  targetPrice: number,
+  planCount: number,
+): PurchasePlan[] {
+  const k = Math.floor(planCount);
+  if (!Number.isFinite(k) || k <= 0 || products.length === 0) return [];
+
+  const target = Math.max(0, Math.ceil(targetPrice * 100 - 1e-7));
+  const tiersList = products.map(buildTiers);
+  const cheapOptions = tiersList.map((tiers) => cheapOptionsFor(tiers, k));
+
+  const initialCounts = new Uint32Array(target + 1);
+  const initialTargetCosts = new Float64Array(k);
+  if (target === 0) {
+    initialCounts[0] = 1;
+    initialTargetCosts[0] = 0;
+  } else {
+    initialCounts[0] = 1;
+  }
+  const layers: Layer[] = [{ counts: initialCounts, targetCosts: initialTargetCosts }];
+
+  for (let i = 0; i < products.length; i++) {
+    const previous = layers[i];
+    const tiers = tiersList[i];
+    const counts = new Uint32Array(target + 1);
+    if (target > 0) counts.set(previous.counts.subarray(0, target));
+    for (const tier of tiers) addTierCounts(previous.counts, counts, tier, target, k);
+
+    const targetCosts = new Float64Array(k);
+    const previousTargetCount = previous.counts[target];
+    let targetCount = previousTargetCount;
+    for (let r = 0; r < previousTargetCount; r++) targetCosts[r] = previous.targetCosts[r];
+
+    for (let r = 0; r < previousTargetCount; r++) {
+      const base = previous.targetCosts[r];
+      for (const option of cheapOptions[i]) {
+        const value = base + option.cost;
+        if (targetCount === k && value >= targetCosts[k - 1]) break;
+        targetCount = insertCost(targetCosts, targetCount, k, value);
+      }
+    }
+
+    for (let state = 0; state < target; state++) {
+      const multiplicity = previous.counts[state];
+      if (multiplicity === 0) continue;
+      for (const tier of tiers) {
+        const need = target - state;
+        const start = need <= tier.firstCost ? 0 : Math.ceil((need - tier.firstCost) / tier.step);
+        for (let index = start; index <= tier.length; index++) {
+          const value = state + tier.firstCost + index * tier.step;
+          for (let copy = 0; copy < multiplicity; copy++) {
+            if (targetCount === k && value >= targetCosts[k - 1]) break;
+            targetCount = insertCost(targetCosts, targetCount, k, value);
+          }
+          if (targetCount === k && value >= targetCosts[k - 1]) break;
+        }
+      }
+    }
+
+    counts[target] = targetCount;
+    layers.push({ counts, targetCosts });
+  }
+
+  function reconstructBelow(
+    startLayer: number,
+    startState: number,
+    startRank: number,
+    picked: (PlanOption | undefined)[],
+  ) {
+    let layer = startLayer;
+    let state = startState;
+    let rank = startRank;
+    while (layer > 0) {
+      const previous = layers[layer - 1];
+      const productIndex = layer - 1;
+      const skip = previous.counts[state];
+      if (rank >= skip) {
+        rank -= skip;
+        const tiers = tiersList[productIndex];
+        let found = false;
+        for (let tierIndex = 0; tierIndex < tiers.length && !found; tierIndex++) {
+          const tier = tiers[tierIndex];
+          const maxIndex = Math.min(tier.length, Math.floor((state - tier.firstCost) / tier.step));
+          for (let index = 0; index <= maxIndex; index++) {
+            const previousState = state - tier.firstCost - index * tier.step;
+            const count = previous.counts[previousState];
+            if (rank < count) {
+              picked[productIndex] = optionAt(tier, tierIndex, index);
+              state = previousState;
+              found = true;
+              break;
+            }
+            rank -= count;
+          }
+        }
+        if (!found) throw new Error("无法重构方案");
+      }
+      layer--;
+    }
+  }
+
+  function reconstructTarget(
+    startLayer: number,
+    startRank: number,
+    picked: (PlanOption | undefined)[],
+  ) {
+    let layer = startLayer;
+    let rank = startRank;
+    while (layer > 0) {
+      const current = layers[layer];
+      const previous = layers[layer - 1];
+      const productIndex = layer - 1;
+      const value = current.targetCosts[rank];
+      const [currentFirst] = findCostRange(current.targetCosts, current.counts[target], value);
+      rank -= currentFirst;
+      const previousTargetCount = previous.counts[target];
+      const [firstValue, valueCount] = findCostRange(
+        previous.targetCosts,
+        previousTargetCount,
+        value,
+      );
+      if (rank < valueCount) {
+        rank = firstValue + rank;
+        layer--;
+        continue;
+      }
+      rank -= valueCount;
+
+      let handled = false;
+      for (let previousRank = 0; previousRank < previousTargetCount; previousRank++) {
+        const base = previous.targetCosts[previousRank];
+        if (base > value) break;
+        for (const option of cheapOptions[productIndex]) {
+          const total = base + option.cost;
+          if (total > value) break;
+          if (total !== value) continue;
+          if (rank === 0) {
+            picked[productIndex] = option;
+            rank = previousRank;
+            handled = true;
+            break;
+          }
+          rank--;
+        }
+        if (handled) break;
+      }
+      if (handled) {
+        layer--;
+        continue;
+      }
+
+      const tiers = tiersList[productIndex];
+      for (let state = 0; state < target; state++) {
+        const count = previous.counts[state];
+        if (count === 0) continue;
+        const cost = value - state;
+        if (cost <= 0) continue;
+        for (let tierIndex = 0; tierIndex < tiers.length; tierIndex++) {
+          const tier = tiers[tierIndex];
+          if (cost < tier.firstCost) continue;
+          const diff = cost - tier.firstCost;
+          if (diff % tier.step !== 0) continue;
+          const index = diff / tier.step;
+          if (index > tier.length) continue;
+          if (rank < count) {
+            picked[productIndex] = optionAt(tier, tierIndex, index);
+            reconstructBelow(layer - 1, state, rank, picked);
+            return;
+          }
+          rank -= count;
+        }
+      }
+      throw new Error("无法重构方案");
+    }
+  }
+
+  const finalLayer = layers[products.length];
+  const results: PurchasePlan[] = [];
+  for (let rank = 0; rank < finalLayer.counts[target]; rank++) {
+    const picked: (PlanOption | undefined)[] = Array.from({ length: products.length });
+    reconstructTarget(products.length, rank, picked);
+    const items: PurchasePlanItem[] = [];
+    for (let i = 0; i < products.length; i++) {
+      const option = picked[i];
+      if (option)
+        items.push({ product: products[i], count: option.count, price: option.cost / 100 });
+    }
+    results.push({ items, totalPrice: finalLayer.targetCosts[rank] / 100 });
+  }
+  return results;
+}
