@@ -1,5 +1,6 @@
 <script lang="ts">
     import { cartService } from "../../service/cart.svelte.ts";
+    import CouponAnalysis from "./CouponAnalysis.svelte";
     import PriceComposition from "./PriceComposition.svelte";
 </script>
 
@@ -13,7 +14,7 @@
     <hr />
     <details name="analysis-panel" open>
         <summary>优惠券分析</summary>
-        <PriceComposition />
+        <CouponAnalysis />
     </details>
 {:catch err}
     <span class="color-red">获取商品失败：{err.message}</span>
