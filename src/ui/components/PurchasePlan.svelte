@@ -74,7 +74,11 @@
                         <header>方案{i + 1}：{plan.totalPrice}元</header>
                         <ul>
                             {#each plan.items as item (item.product.info.spn)}
-                                <li>{item.product.info.name}（{item.product.info.spn}） ×{item.count}（{item.price}元）</li>
+                                <li>
+                                    {item.product.info.name}（{item.product.info.spn}） ×{
+                                        item.count
+                                    }（{item.price}元）
+                                </li>
                             {/each}
                         </ul>
                     </article>

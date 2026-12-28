@@ -1,4 +1,3 @@
-
 export type CatalogInfo = {
   id?: number;
   name?: string;
