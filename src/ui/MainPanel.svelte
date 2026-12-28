@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { cartService } from "../service/cart.svelte.ts";
     import { cacheUpdatedTime } from "../storage/caches.svelte";
     import Analysis from "./components/Analysis.svelte";
     import CouponSuggestions from "./components/CouponSuggestions.svelte";
@@ -16,4 +17,10 @@
     <button onclick={() => createPanel("用券建议", CouponSuggestions)}>建议</button>
     <button onclick={() => createPanel("价格分析", Analysis)}>分析</button>
 {/if}
-<button onclick={() => createPanel("设置", Settings)}>设置</button>
+<hr />
+<button onclick={() => createPanel("设置", Settings)} data-compact>设置</button>
+{#await cartService.itemsPromise}
+    <span aria-busy="true">加载购物车……</span>
+{:catch err}
+    <span class="color-red">加载购物车失败：{err.message}</span>
+{/await}
