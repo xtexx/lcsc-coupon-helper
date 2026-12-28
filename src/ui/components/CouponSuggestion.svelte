@@ -1,6 +1,8 @@
 <script lang="ts">
     import { takeCoupon as claimCoupon } from "../../api/coupon.ts";
     import type { CouponService } from "../../service/coupon.svelte.ts";
+    import { createPanel } from "../floating-window";
+    import PurchasePlan from "./PurchasePlan.svelte";
 
     let { suggestion }: { suggestion: CouponService["suggestions"][number] } = $props();
     let { info, taken, result } = $derived(suggestion);
@@ -8,6 +10,10 @@
     let claimPromise = $state<Promise<Date> | undefined>();
     function claim() {
         claimPromise = claimCoupon(info.uuid);
+    }
+
+    function openPlanner() {
+        createPanel("凑单计划", PurchasePlan, { info });
     }
 </script>
 
@@ -27,17 +33,22 @@
         <small class="color-gray">（{info.activityName}）</small>
     </header>
     <p>{#if result.needMoney}差{result.needMoney}元生效，{/if}可省{result.savedMoney}元</p>
-    {#if !taken}
-        {#if claimPromise}
-            {#await claimPromise}
-                <span aria-busy="true">领取中……</span>
-            {:then}
-                <span class="color-green">领取成功</span>
-            {:catch err}
-                <span class="color-red">领取失败：{err.message}</span>
-            {/await}
-        {:else}
-            <button onclick={claim} data-compact>领取</button>
+    <div>
+        {#if !taken}
+            {#if claimPromise}
+                {#await claimPromise}
+                    <span aria-busy="true">领取中……</span>
+                {:then}
+                    <span class="color-green">领取成功</span>
+                {:catch err}
+                    <span class="color-red">领取失败：{err.message}</span>
+                {/await}
+            {:else}
+                <button onclick={claim} data-compact>领取</button>
+            {/if}
         {/if}
-    {/if}
+        {#if result.needMoney}
+            <button onclick={openPlanner} data-compact>凑单</button>
+        {/if}
+    </div>
 </article>

@@ -1,7 +1,8 @@
 <script lang="ts">
+    import { formatBrand, formatCatalog } from "../../service/brand-catalog.svelte.ts";
     import { Coupon, type CouponInfo } from "../../service/coupon.svelte.ts";
     import { context, userInfo } from "../../storage/caches.svelte.ts";
-    import type { BrandInfo, CatalogInfo, MemberLevel, OrderType } from "../../types/base";
+    import type { MemberLevel, OrderType } from "../../types/base";
 
     let {
         info,
@@ -32,16 +33,6 @@
         purchase_group_order: "多人团",
         s2b_order: "S2B",
     };
-
-    const formatCatalog = (catalog: CatalogInfo): string =>
-        catalog.id === -1
-            ? "所有MRO"
-            : catalog.id === -2
-              ? "所有元器件"
-              : (catalog.name ?? (catalog.id == null ? "未知分类" : `分类${catalog.id}`));
-
-    const formatBrand = (brand: BrandInfo): string =>
-        brand.name ?? (brand.id == null ? "未知品牌" : `品牌${brand.id}`);
 
     const user = userInfo.value;
 </script>

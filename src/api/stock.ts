@@ -1,5 +1,5 @@
-import type { CatalogInfo, CatalogTree } from "../types/base";
 import type { ProductInfo } from "../service/product.svelte";
+import type { CatalogInfo, CatalogTree } from "../types/base";
 import { fetchApi, type QueryParams } from "./base";
 
 export async function fetchCatalogsOfBrand(id: number): Promise<CatalogInfo[]> {
@@ -96,8 +96,9 @@ function parseSearchProduct(info: ApiSearchProduct): ProductInfo {
     maxBuyCount: product.maxBuyNumber === -1 ? undefined : product.maxBuyNumber,
 
     prices: product.productPriceList.map((p) => ({
-      minCount: p.startPurchasedNumber,
-      maxCount: p.endPurchasedNumber === -1 ? undefined : p.endPurchasedNumber,
+      minCount: p.startPurchasedNumber * product.convesionRatio,
+      maxCount:
+        p.endPurchasedNumber === -1 ? undefined : p.endPurchasedNumber * product.convesionRatio,
       discount: 100,
       price: p.productPrice,
     })),
@@ -105,8 +106,8 @@ function parseSearchProduct(info: ApiSearchProduct): ProductInfo {
       ? {
           activityName: info.priceDiscount.discountActivityName,
           prices: info.priceDiscount.priceList.map((p) => ({
-            minCount: p.spNumber,
-            maxCount: p.epNumber === -1 ? undefined : p.epNumber,
+            minCount: p.spNumber * product.convesionRatio,
+            maxCount: p.epNumber === -1 ? undefined : p.epNumber * product.convesionRatio,
             discount: Math.floor(p.discount * 100),
             price: p.price,
           })),

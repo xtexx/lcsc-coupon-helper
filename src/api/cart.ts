@@ -1,5 +1,5 @@
-import type { CartInfo, MPN, SPN } from "../types/base";
 import type { ProductInfo } from "../service/product.svelte";
+import type { CartInfo, MPN, SPN } from "../types/base";
 import { fetchApi } from "./base";
 
 interface ApiCartInfo {
@@ -79,8 +79,9 @@ export async function fetchCartItems(cartId: string): Promise<ProductInfo[]> {
 
       prices: info.productPriceList.map((p) => {
         return {
-          minCount: p.startPurchasedNumber,
-          maxCount: p.endPurchasedNumber === -1 ? undefined : p.endPurchasedNumber,
+          minCount: p.startPurchasedNumber * info.splitRatio,
+          maxCount:
+            p.endPurchasedNumber === -1 ? undefined : p.endPurchasedNumber * info.splitRatio,
           discount: 100,
           price: p.productPrice,
         };
@@ -90,8 +91,8 @@ export async function fetchCartItems(cartId: string): Promise<ProductInfo[]> {
             activityName: info.priceDiscount.discountActivityName,
             prices: info.priceDiscount.priceList.map((p) => {
               return {
-                minCount: p.spNumber,
-                maxCount: p.epNumber === -1 ? undefined : p.epNumber,
+                minCount: p.spNumber * info.splitRatio,
+                maxCount: p.epNumber === -1 ? undefined : p.epNumber * info.splitRatio,
                 discount: Math.floor(p.discount * 100),
                 price: p.price,
               };

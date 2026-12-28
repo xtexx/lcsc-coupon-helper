@@ -26,26 +26,35 @@ type PriceTier = {
   step: number;
 };
 
-function buildTiers(product: Product): PriceTier[] {
+const MAX_PRICE_PRECISION = 6;
+
+function decimalPlaces(value: number): number {
+  const [mantissa, exponentText] = value.toString().toLowerCase().split("e");
+  const fraction = mantissa.split(".")[1] ?? "";
+  const exponent = exponentText ? Number(exponentText) : 0;
+  return Math.max(0, fraction.length - exponent);
+}
+
+function buildTiers(product: Product, scale: number): PriceTier[] {
   const { minBuyCount, splitRatio, stockCount, maxBuyCount } = product.info;
   if (splitRatio <= 0) return [];
   const upper = Math.min(stockCount, maxBuyCount ?? Infinity);
   const table = product.info.discount ? product.info.discount.prices : product.info.prices;
   const tiers: PriceTier[] = [];
   for (const range of table) {
-    const low = Math.max(range.minCount, minBuyCount, 1);
+    const low = Math.max(range.minCount, minBuyCount, splitRatio, 1);
     const high = Math.min(range.maxCount ?? Infinity, upper);
     if (low > high) continue;
-    const firstCount = minBuyCount + Math.ceil((low - minBuyCount) / splitRatio) * splitRatio;
+    const firstCount = Math.ceil(low / splitRatio) * splitRatio;
     if (firstCount > high) continue;
-    const unitCents = Math.round(range.price * 100);
-    if (unitCents <= 0) continue;
+    const unitTicks = Math.round(range.price * scale);
+    if (!Number.isFinite(unitTicks) || unitTicks <= 0) continue;
     tiers.push({
       firstCount,
       skip: splitRatio,
       length: Math.floor((high - firstCount) / splitRatio),
-      firstCost: firstCount * unitCents,
-      step: splitRatio * unitCents,
+      firstCost: firstCount * unitTicks,
+      step: splitRatio * unitTicks,
     });
   }
   return tiers;
@@ -130,8 +139,21 @@ export function findClosestPurchasePlans(
   const k = Math.floor(planCount);
   if (!Number.isFinite(k) || k <= 0 || products.length === 0) return [];
 
-  const target = Math.max(0, Math.ceil(targetPrice * 100 - 1e-7));
-  const tiersList = products.map(buildTiers);
+  let precision = 0;
+  for (const product of products) {
+    const table = product.info.discount ? product.info.discount.prices : product.info.prices;
+    for (const range of table) {
+      if (range.price > 0 && Number.isFinite(range.price)) {
+        precision = Math.max(precision, decimalPlaces(range.price));
+      }
+    }
+  }
+  precision = Math.min(precision, MAX_PRICE_PRECISION);
+  const scale = 10 ** precision;
+  const target = Math.max(0, Math.ceil(targetPrice * scale - 1e-9 * scale));
+  if (!Number.isFinite(target)) return [];
+
+  const tiersList = products.map((product) => buildTiers(product, scale));
   const cheapOptions = tiersList.map((tiers) => cheapOptionsFor(tiers, k));
 
   const initialCounts = new Uint32Array(target + 1);
@@ -301,6 +323,7 @@ export function findClosestPurchasePlans(
 
   const finalLayer = layers[products.length];
   const results: PurchasePlan[] = [];
+  const toPrice = (ticks: number) => Math.round((ticks * 100) / scale) / 100;
   for (let rank = 0; rank < finalLayer.counts[target]; rank++) {
     const picked: (PlanOption | undefined)[] = Array.from({ length: products.length });
     reconstructTarget(products.length, rank, picked);
@@ -308,9 +331,13 @@ export function findClosestPurchasePlans(
     for (let i = 0; i < products.length; i++) {
       const option = picked[i];
       if (option)
-        items.push({ product: products[i], count: option.count, price: option.cost / 100 });
+        items.push({
+          product: products[i],
+          count: option.count,
+          price: toPrice(option.cost),
+        });
     }
-    results.push({ items, totalPrice: finalLayer.targetCosts[rank] / 100 });
+    results.push({ items, totalPrice: toPrice(finalLayer.targetCosts[rank]) });
   }
   return results;
 }
