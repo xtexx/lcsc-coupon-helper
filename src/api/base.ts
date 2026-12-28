@@ -22,6 +22,10 @@ export class LcscApiError extends Error {
 
 export type QueryParams = Record<string, string | number | boolean | null | undefined>;
 
+export function parseDate(date: string | null | undefined): Date {
+  return new Date(String(date ?? "").replace(" ", "T") + "+08:00");
+}
+
 export async function fetchApi<T>(
   url: string,
   params: QueryParams = {},

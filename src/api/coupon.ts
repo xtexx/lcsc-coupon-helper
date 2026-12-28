@@ -1,6 +1,6 @@
 import type { CouponInfo, CouponType } from "../service/coupon.svelte.ts";
 import { MemberLevel, OrderType } from "../types/base";
-import { fetchApi } from "./base";
+import { fetchApi, LcscApiError, parseDate } from "./base";
 
 async function fetchActivityCoupons(): Promise<ApiCouponInfo[]> {
   const result = await fetchApi<ApiActivityCouponResult>(
@@ -151,12 +151,8 @@ export function parseCouponInfo(info: ApiCouponInfo): CouponInfo {
     excludeProducts: String(info.limitProductCodes ?? "")
       .split(" ")
       .filter((x) => x.length !== 0),
-    validFrom: new Date(
-      String(info.couponValidBeginTime ?? info.useBeginTime ?? "").replace(" ", "T") + "+08:00",
-    ).getTime(),
-    validTo: new Date(
-      String(info.couponValidEndTime ?? info.useEndTime ?? "").replace(" ", "T") + "+08:00",
-    ).getTime(),
+    validFrom: parseDate(info.couponValidBeginTime ?? info.useBeginTime).getTime(),
+    validTo: parseDate(info.couponValidEndTime ?? info.useEndTime).getTime(),
     totalCount: info.totalCouponNum != null ? Number(info.totalCouponNum) : undefined,
     takenCount: info.receiveCustomerNum != null ? Number(info.receiveCustomerNum) : undefined,
 
@@ -245,4 +241,18 @@ export async function fetchTakenCouponsInfo(): Promise<CouponInfo[]> {
     );
   }
   return results.filter((x) => x !== undefined);
+}
+
+export async function takeCoupon(uuid: string): Promise<Date> {
+  const resp = await fetch(`https://activity.szlcsc.com/getCoupon/${uuid.toUpperCase()}`, {
+    credentials: "include",
+  });
+  if (!resp.ok) throw new LcscApiError(null, resp.statusText, resp.status);
+  const data = (await resp.json()) as {
+    result: string;
+    msg: string | null;
+    useCouponEndDate: string;
+  };
+  if (data.result !== "success") throw new LcscApiError(null, data.msg, resp.status);
+  return parseDate(data.useCouponEndDate);
 }

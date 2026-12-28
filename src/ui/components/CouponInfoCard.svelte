@@ -6,9 +6,11 @@
     let {
         info,
         result,
+        debug = false,
     }: {
         info: CouponInfo;
         result?: ReturnType<Coupon["applyOnCart"]>;
+        debug: boolean;
     } = $props();
 
     const memberLevelNames: Record<MemberLevel, string> = {
@@ -64,6 +66,11 @@
             info.discountRatio !== 100 ? `打${info.discountRatio}折` : null,
         ].filter((x) => x !== null),
     )}
+    {#if debug}
+        <p>ID：<code>{info.id}</code></p>
+        <p>UUID：<code>{info.uuid}</code></p>
+        <hr />
+    {/if}
     <p>
         优惠：{discounts.join("、")}
         {#if result?.freight}（运费）{/if}
