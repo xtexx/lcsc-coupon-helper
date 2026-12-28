@@ -17,7 +17,7 @@
 </script>
 
 <p>
-    <button onclick={startUpdateCache}>更新</button>
+    <button onclick={startUpdateCache} data-compact>更新</button>
     {#if cacheUpdatedAt}
         <span>
             最近更新于<time datetime={cacheUpdatedAt.toISOString()}>

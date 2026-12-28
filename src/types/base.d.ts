@@ -3,6 +3,13 @@ export type CatalogInfo = {
   name?: string;
 };
 
+export type CatalogTree = {
+  id?: number;
+  name: string;
+  parentId?: number;
+  children: CatalogTree[];
+};
+
 export type BrandInfo = {
   id?: number;
   name?: string;
