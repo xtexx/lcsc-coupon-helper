@@ -4,5 +4,5 @@
 </script>
 
 {#each cartService.couponApplyInfos as { info, result }}
-    <CouponInfoCard {info} {result} />
+    <CouponInfoCard {info} {result} debug={false} />
 {/each}

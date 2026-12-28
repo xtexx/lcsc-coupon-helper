@@ -19,7 +19,6 @@ export function createShadowRoot(options: ShadowRootOptions) {
     host.style.bottom = "0";
     host.style.maxWidth = "60%";
     host.style.maxHeight = "60%";
-    host.style.zIndex = "2147483647";
   }
 
   const shadowRoot = host.attachShadow({ mode: "closed" });
