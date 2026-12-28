@@ -33,12 +33,12 @@ export function createShadowRoot(options: ShadowRootOptions) {
   };
 }
 
-export type ShopPageType = "unknown" | "cart";
+export type ShopPageType = null | "cart";
 
 export const currentPageType: ShopPageType = (() => {
   switch (location.hostname) {
     case "cart.szlcsc.com":
       if (location.pathname.startsWith("/cart/display.html")) return "cart";
   }
-  return "unknown";
+  return null;
 })();

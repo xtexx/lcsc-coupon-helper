@@ -127,10 +127,12 @@ export class Coupon {
   }
 
   applyOnCart(user: UserInfo, products: ProductInfo[]) {
-    let actualPrice = 0;
+    let actualPrice = 0,
+      appliedProductIds = [];
     for (const product of products) {
       if (this.canUseOn(user, product)) {
         actualPrice += Math.max(Math.floor((product.linePrice ?? 0) * 100), 0);
+        appliedProductIds.push({ spn: product.spn, name: product.name, mpn: product.mpn });
       }
     }
 
@@ -152,9 +154,11 @@ export class Coupon {
 
     return {
       applied,
-      applicablePrice: actualPrice / 100,
+      appliedPrice: actualPrice / 100,
+      appliedProducts: appliedProductIds,
       savedMoney: savedMoney / 100,
       needMoney: needMoney / 100,
+      freight: this.info.type === "freight" || this.info.type === "mro_freight",
     };
   }
 
@@ -195,13 +199,16 @@ export class CouponService {
     const products = cartService.items;
     if (!products) return [];
     const user = userInfo.value;
-    return couponService.allCoupons
+    return this.allCoupons
       .map(({ info, taken }) => ({
         info,
         taken,
         result: new Coupon(info).applyOnCart(user, products),
       }))
-      .sort((a, b) => b.result.savedMoney - a.result.savedMoney);
+      .filter(({ taken, result }) => !taken || !result.applied)
+      .filter(({ result }) => result.needMoney <= result.savedMoney)
+      .sort((a, b) => b.result.savedMoney - a.result.savedMoney)
+      .sort((a, b) => Number(b.result.applied) - Number(a.result.applied));
   });
 }
 

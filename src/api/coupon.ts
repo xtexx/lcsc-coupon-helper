@@ -91,13 +91,17 @@ type ApiCouponInfo = Partial<{
 }>;
 
 export function parseCouponInfo(info: ApiCouponInfo): CouponInfo {
-  const parseInfo = (ids: any, names: any): { id: number; name: string }[] => {
-    const idList = String(ids ?? "").split(",");
-    const nameList = String(names ?? "").split(",");
+  const parseInfo = (ids: any, names: any): { id?: number; name?: string }[] => {
+    const idList = String(ids ?? "").split(/[,、]/);
+    const nameList = String(names ?? "").split(/[,、]/);
     return ids == null || ids === ""
-      ? []
+      ? names == null || names === ""
+        ? []
+        : nameList.map((name, i) => {
+            return { id: idList[i] ? Number(idList[i]) : undefined, name };
+          })
       : idList.map((id, i) => {
-          return { id: Number(id), name: nameList[i] ?? "" };
+          return { id: Number(id), name: nameList[i] ?? undefined };
         });
   };
 

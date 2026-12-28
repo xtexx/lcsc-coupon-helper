@@ -13,7 +13,6 @@ export function createFloatingWindow(options: FloatingWindowOptions) {
 
   const panel = document.createElement("div");
   panel.className = "floating-panel";
-  panel.setAttribute("data-compact", "true");
 
   const header = document.createElement("div");
   header.className = "header";

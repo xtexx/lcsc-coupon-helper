@@ -1,7 +1,8 @@
 import { fetchCartInfos, fetchCartItems } from "../api/cart";
-import { context } from "../storage/caches.svelte";
+import { activityCache, context, userInfo } from "../storage/caches.svelte";
 import { usePersistentStore } from "../storage/storage.svelte";
 import { CartInfo, ProductInfo } from "../types/base";
+import { Coupon, couponService } from "./coupon.svelte";
 
 export class CartService {
   cartsCache = usePersistentStore<CartInfo[]>("carts-cache", []);
@@ -27,6 +28,33 @@ export class CartService {
     fetchCartItems(context.value.cart).then((res) => {
       this.items = res;
     }),
+  );
+
+  couponApplyInfos = $derived.by(() => {
+    const products = this.items;
+    if (!products) return [];
+    const user = userInfo.value;
+    return (activityCache.value.takenCoupons ?? []).map((info) => ({
+      info,
+      result: new Coupon(info).applyOnCart(user, products),
+    }));
+  });
+
+  appliedCoupons = $derived(this.couponApplyInfos.filter(({ result }) => result.applied));
+
+  totalLinePrice = $derived(this.items?.reduce((a, b) => a + (b.linePrice ?? 0), 0) ?? 0);
+  totalItemsCouponPrice = $derived(
+    this.appliedCoupons
+      .filter(({ result }) => !result.freight)
+      .reduce((a, b) => a + (b.result.savedMoney ?? 0), 0) ?? 0,
+  );
+  finalItemsPrice = $derived(
+    Math.floor((this.totalLinePrice - this.totalItemsCouponPrice) * 100) / 100,
+  );
+  totalFreightCouponPrice = $derived(
+    this.appliedCoupons
+      .filter(({ result }) => result.freight)
+      .reduce((a, b) => a + (b.result.savedMoney ?? 0), 0) ?? 0,
   );
 }
 

@@ -1,11 +1,11 @@
 export type CatalogInfo = {
-  id: number;
-  name: string;
+  id?: number;
+  name?: string;
 };
 
 export type BrandInfo = {
-  id: number;
-  name: string;
+  id?: number;
+  name?: string;
 };
 
 export type SPN = string;

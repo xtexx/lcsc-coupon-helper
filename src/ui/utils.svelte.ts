@@ -1,8 +1,8 @@
 const units = [
   [1, "秒"],
-  // [60, "分钟"],
-  // [3600, "小时"],
-  // [86400, "天"],
+  [60, "分钟"],
+  [3600, "小时"],
+  [86400, "天"],
 ] as const;
 
 function formatRelativeTime(date: Date, now: number) {

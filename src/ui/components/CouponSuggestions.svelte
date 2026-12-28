@@ -1,35 +1,24 @@
 <script lang="ts">
     import { cartService } from "../../service/cart.svelte";
-    import { Coupon, couponService } from "../../service/coupon.svelte.ts";
-    import { userInfo } from "../../storage/caches.svelte";
-
-    let suggestions = $derived.by(() => {
-        const products = cartService.items;
-        if (!products) return [];
-        const user = userInfo.value;
-        return couponService.allCoupons
-            .map(({ info, taken }) => ({
-                info,
-                taken,
-                result: new Coupon(info).applyOnCart(user, products),
-            }))
-            .filter(({ taken, result }) => !taken || !result.applied)
-            .filter(({ result }) => result.needMoney <= result.savedMoney)
-            .sort((a, b) => b.result.savedMoney - a.result.savedMoney)
-            .sort((a, b) => Number(b.result.applied) - Number(a.result.applied));
-    });
+    import { couponService } from "../../service/coupon.svelte.ts";
 </script>
 
 {#await cartService.itemsPromise}
     <span aria-busy="true">获取商品中……</span>
 {:then}
-    {#if suggestions.length === 0}<p>暂无建议</p>{/if}
-    {#each suggestions as { info, taken, result } (info.uuid || info.id)}
+    {#if couponService.suggestions.length === 0}<p>暂无建议</p>{/if}
+    {#each couponService.suggestions as { info, taken, result } (info.uuid || info.id)}
         <article>
             <header>
                 {info.name}
-                {#if result.applied && !taken}
-                    <span class="badge bg-green-7">领取后立即生效</span>
+                {#if result.applied}
+                    <span class="badge bg-green-7">无需凑单</span>
+                {/if}
+                {#if result.freight}
+                    <span class="badge bg-fuchsia-6">运费券</span>
+                {/if}
+                {#if !taken}
+                    <span class="badge bg-blue-5">可领取</span>
                 {/if}
                 <br />
                 <small class="color-gray">（{info.activityName}）</small>
