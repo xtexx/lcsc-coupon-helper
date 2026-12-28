@@ -1,14 +1,7 @@
 import { activityCache, context, userInfo } from "../storage/caches.svelte";
-import type {
-  BrandInfo,
-  CatalogInfo,
-  MemberLevel,
-  OrderType,
-  SPN,
-  UserInfo,
-} from "../types/base";
-import type { ProductInfo } from "./product.svelte";
+import type { BrandInfo, CatalogInfo, MemberLevel, OrderType, SPN, UserInfo } from "../types/base";
 import { cartService } from "./cart.svelte";
+import type { ProductInfo } from "./product.svelte";
 
 export type CouponInfo = {
   id: number;
@@ -213,7 +206,8 @@ export class CouponService {
         result: new Coupon(info).applyOnCart(user, products),
       }))
       .filter(({ taken, result }) => !taken || !result.applied)
-      .filter(({ result }) => result.needMoney <= result.savedMoney)
+      .filter(({ result }) => result.savedMoney >= 0)
+      .filter(({ info }) => info.orderTypes.includes("mall_order"))
       .sort((a, b) => b.result.savedMoney - a.result.savedMoney)
       .sort((a, b) => Number(b.result.applied) - Number(a.result.applied));
   });
