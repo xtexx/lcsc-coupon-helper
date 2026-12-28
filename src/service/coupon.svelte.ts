@@ -1,0 +1,208 @@
+import { activityCache, context, userInfo } from "../storage/caches.svelte";
+import type {
+  BrandInfo,
+  CatalogInfo,
+  MemberLevel,
+  OrderType,
+  ProductInfo,
+  SPN,
+  UserInfo,
+} from "../types/base";
+import { cartService } from "./cart.svelte";
+
+export type CouponInfo = {
+  id: number;
+  uuid: string;
+  name: string;
+  activityName: string;
+  targetUrl: string;
+
+  // 减免
+  type: CouponType;
+  discountPrice: number;
+  discountRatio: number;
+  maxDiscountPrice?: number;
+
+  // 条件
+  memberLevels: MemberLevel[];
+  requirePlus: boolean;
+  requireStudent: boolean;
+  requireMobile: boolean;
+  orderTypes: OrderType[];
+  minPrice: number;
+  includeCatalogs: CatalogInfo[];
+  includeBrands: BrandInfo[];
+  includeProducts: SPN[];
+  excludeCatalogs: CatalogInfo[];
+  excludeBrands: BrandInfo[];
+  excludeProducts: SPN[];
+  validFrom?: Date;
+  validTo?: Date;
+  totalCount?: number;
+  takenCount?: number;
+  maxCountPerCustomer: number;
+
+  // 状态
+  taken: boolean;
+  used: boolean;
+  valid: boolean;
+};
+
+export type CouponType = "discount" | "freight" | "mro_freight" | "product";
+
+export class Coupon {
+  info: CouponInfo;
+
+  constructor(info: CouponInfo) {
+    this.info = info;
+  }
+
+  private static matchesCatalog(catalog: CatalogInfo, product: ProductInfo): boolean {
+    if (catalog.id === -1) return product.isMro;
+    if (catalog.id === -2) return !product.isMro;
+    return product.catalogName == null || catalog.name === product.catalogName;
+  }
+
+  private static matchesBrand(brand: BrandInfo, product: ProductInfo): boolean {
+    return product.brandName == null || brand.name === product.brandName;
+  }
+
+  private isIncluded(product: ProductInfo): boolean {
+    if (this.info.includeProducts.includes(product.spn)) return true;
+
+    if (
+      this.info.includeBrands.length !== 0 &&
+      this.info.includeBrands.every((c) => !Coupon.matchesBrand(c, product))
+    )
+      return false;
+    if (
+      this.info.includeCatalogs.length !== 0 &&
+      this.info.includeCatalogs.every((c) => !Coupon.matchesCatalog(c, product))
+    )
+      return false;
+    return true;
+  }
+
+  private isExcluded(product: ProductInfo): boolean {
+    if (this.info.excludeProducts.includes(product.spn)) return true;
+    if (this.info.excludeBrands.some((c) => Coupon.matchesBrand(c, product))) return true;
+    if (this.info.excludeCatalogs.some((c) => Coupon.matchesCatalog(c, product))) return true;
+    return false;
+  }
+
+  canUseOn(user: UserInfo, product: ProductInfo): boolean {
+    const info = this.info;
+
+    // 不可用券商品
+    if (!product.mayUseCoupon) return false;
+
+    // 会员等级
+    if (
+      !info.memberLevels.includes(user.memberLevel as MemberLevel) &&
+      !info.memberLevels.includes("general")
+    )
+      return false;
+
+    // Plus & 学生认证 & 移动端
+    if (info.requirePlus && !context.value.isPlus) return false;
+    if (info.requireStudent && !context.value.isStudent) return false;
+    if (info.requireMobile && !context.value.isMobile) return false;
+
+    // 订单类型
+    if (!info.orderTypes.includes("mall_order")) return false;
+
+    // 有效期
+    const now = new Date();
+    if (info.validFrom && now < info.validFrom) return false;
+    if (info.validTo && now > info.validTo) return false;
+
+    // 排除产品
+    if (this.isExcluded(product)) return false;
+
+    // 运费券，跳过included检查
+    if (info.type === "freight" && product.isMro) return false;
+    if (info.type === "mro_freight" && !product.isMro) return false;
+
+    return this.isIncluded(product);
+  }
+
+  applyOnCart(user: UserInfo, products: ProductInfo[]) {
+    let actualPrice = 0;
+    for (const product of products) {
+      if (this.canUseOn(user, product)) {
+        actualPrice += Math.max(Math.floor((product.linePrice ?? 0) * 100), 0);
+      }
+    }
+
+    const minPrice = Math.floor(this.info.minPrice * 100);
+    const discountPrice = Math.floor(this.info.discountPrice * 100);
+    const applied = actualPrice >= minPrice;
+    const needMoney = applied ? 0 : minPrice - actualPrice;
+    const effectivePrice = applied ? actualPrice : minPrice;
+
+    let ruleSaved =
+      discountPrice + Math.floor((effectivePrice * (100 - this.info.discountRatio)) / 100);
+    if (this.info.maxDiscountPrice != null) {
+      ruleSaved = Math.min(ruleSaved, Math.floor(this.info.maxDiscountPrice * 100));
+    }
+    ruleSaved = Math.min(ruleSaved, effectivePrice);
+
+    // 净收益
+    const savedMoney = applied ? ruleSaved : ruleSaved - needMoney;
+
+    return {
+      applied,
+      applicablePrice: actualPrice / 100,
+      savedMoney: savedMoney / 100,
+      needMoney: needMoney / 100,
+    };
+  }
+
+  canTake(user: UserInfo): boolean {
+    const info = this.info;
+
+    // 会员等级
+    if (
+      !info.memberLevels.includes(user.memberLevel as MemberLevel) &&
+      !info.memberLevels.includes("general")
+    )
+      return false;
+
+    // Plus & 学生认证 & 移动端
+    if (info.requirePlus && !context.value.isPlus) return false;
+    if (info.requireStudent && !context.value.isStudent) return false;
+    if (info.requireMobile && !context.value.isMobile) return false;
+
+    // 剩余数量
+    if (info.takenCount && info.totalCount && info.takenCount >= info.totalCount) return false;
+
+    // 已领取数量
+    if (info.taken) return false;
+
+    return true;
+  }
+}
+
+export class CouponService {
+  allCoupons = $derived([
+    ...(activityCache.value.takenCoupons ?? []).map((info) => ({ info, taken: true })),
+    ...(activityCache.value.activityCoupons ?? [])
+      .filter((info) => new Coupon(info).canTake(userInfo.value))
+      .map((info) => ({ info, taken: false })),
+  ]);
+
+  suggestions = $derived.by(() => {
+    const products = cartService.items;
+    if (!products) return [];
+    const user = userInfo.value;
+    return couponService.allCoupons
+      .map(({ info, taken }) => ({
+        info,
+        taken,
+        result: new Coupon(info).applyOnCart(user, products),
+      }))
+      .sort((a, b) => b.result.savedMoney - a.result.savedMoney);
+  });
+}
+
+export const couponService = new CouponService();

@@ -1,18 +1,27 @@
 import { fetchActivityCouponsInfo, fetchTakenCouponsInfo } from "../api/coupon";
 import { fetchCurrentUserInfo } from "../api/user";
-import { CouponInfo } from "../coupon";
-import { UserInfo } from "../types/base";
+import { cartService } from "../service/cart.svelte.ts";
+import { CouponInfo } from "../service/coupon.svelte.ts";
+import { Context, UserInfo } from "../types/base";
 import { usePersistentStore } from "./storage.svelte";
+
+export const context = usePersistentStore<Context>("context", {
+  cart: "",
+  isPlus: false,
+  isStudent: false,
+  isMobile: false,
+});
 
 export async function updateCaches() {
   await updateUserInfoCache();
   await updateActivityCache();
+  await cartService.updateCache();
   cacheUpdatedTime.value = Date.now();
 }
 
 export const cacheUpdatedTime = usePersistentStore<number>("cached-updated-at", 0);
 
-export const userInfoCache = usePersistentStore<UserInfo>("user-cache", {
+export const userInfo = usePersistentStore<UserInfo>("user-cache", {
   customerCode: "",
   nickName: "",
   isPlus: false,
@@ -20,7 +29,11 @@ export const userInfoCache = usePersistentStore<UserInfo>("user-cache", {
 });
 
 export async function updateUserInfoCache() {
-  userInfoCache.value = await fetchCurrentUserInfo();
+  const prevIsPlus = userInfo.value.isPlus;
+  userInfo.value = await fetchCurrentUserInfo();
+  if (prevIsPlus !== userInfo.value.isPlus) {
+    context.value.isPlus = userInfo.value.isPlus;
+  }
 }
 
 export type ActivityCache = {

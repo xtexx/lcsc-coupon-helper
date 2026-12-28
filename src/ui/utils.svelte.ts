@@ -1,8 +1,8 @@
 const units = [
   [1, "秒"],
-  [60, "分钟"],
-  [3600, "小时"],
-  [86400, "天"],
+  // [60, "分钟"],
+  // [3600, "小时"],
+  // [86400, "天"],
 ] as const;
 
 function formatRelativeTime(date: Date, now: number) {
@@ -26,13 +26,22 @@ export function useRelativeTime(date: Date) {
   let now = $state(Date.now());
 
   $effect(() => {
-    const tick = () => {
-      now = Date.now();
+    let timer: ReturnType<typeof setTimeout>;
+
+    const schedule = () => {
+      const { delay } = formatRelativeTime(date, now);
+      timer = setTimeout(
+        () => {
+          now = Date.now();
+          schedule();
+        },
+        Math.max(delay, 1000),
+      );
     };
-    const { delay } = formatRelativeTime(date, now);
-    const timer = setTimeout(tick, Math.max(delay, 1000));
+
+    schedule();
     return () => clearTimeout(timer);
   });
 
-  return formatRelativeTime(date, now).text;
+  return () => formatRelativeTime(date, now).text;
 }

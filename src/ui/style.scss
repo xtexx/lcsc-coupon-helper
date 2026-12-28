@@ -7,6 +7,20 @@
     color-scheme: light dark;
     text-autospace: normal;
     text-spacing-trim: normal;
+    display: flex;
+}
+
+article {
+    padding-bottom: 0.5rem;
+    > header {
+        margin-bottom: 0.5rem;
+    }
+}
+
+.badge {
+    color: #f3f3f3;
+    padding: 0.34rem;
+    border-radius: 0.5rem;
 }
 
 .floating-panel {
@@ -16,6 +30,7 @@
     overflow: hidden;
     display: flex;
     flex-direction: column;
+    font-size: 10pt;
 
     .header {
         display: flex;
@@ -30,6 +45,7 @@
 
         .close {
             border: none;
+            background-color: transparent;
         }
     }
 

@@ -1,4 +1,4 @@
-import type { CouponInfo, CouponType } from "../coupon";
+import type { CouponInfo, CouponType } from "../service/coupon.svelte.ts";
 import { MemberLevel, OrderType } from "../types/base";
 import { fetchApi } from "./base";
 
@@ -63,6 +63,7 @@ type ApiCouponInfo = Partial<{
   grantLevel: string;
   customerType: string;
   orderType: string;
+  useCouponOrderType: string;
   customerMaxNum: number;
   catalogIds: string;
   catalogNames: string;
@@ -131,7 +132,9 @@ export function parseCouponInfo(info: ApiCouponInfo): CouponInfo {
       ? String(info.orderType)
           .split(",")
           .map((l) => l as OrderType)
-      : [],
+      : info.useCouponOrderType
+        ? parseUseCouponOrderType(info.useCouponOrderType)
+        : [],
     minPrice: Number(info.minOrderMoney ?? 0),
     maxCountPerCustomer: Number(info.customerMaxNum ?? 1),
     includeCatalogs: parseInfo(info.catalogIds, info.catalogNames),
@@ -157,6 +160,37 @@ export function parseCouponInfo(info: ApiCouponInfo): CouponInfo {
     used: info.isUse === true,
     valid: info.isInvalid !== true && info.isDelete !== true,
   };
+}
+
+function parseUseCouponOrderType(ty: string): OrderType[] {
+  return ty
+    .split("、")
+    .map((x) => {
+      switch (x) {
+        case "现货商品":
+          return "mall_order";
+        case "C编号订货商品":
+        case "P编号订货商品":
+          return "lc_book_order";
+        case "立创ERP":
+          return "ics_order";
+        case "S2B订单":
+          return "s2b_order";
+        case "多人团订单":
+          return "purchase_group_order";
+        case "海外代购":
+          return "oversea_purchase_order";
+        case "立推订单":
+          return "group_order";
+        case "面板打印":
+          return "dos_order";
+        default:
+          console.log(`unknown order type: ${x}`);
+          return undefined;
+      }
+    })
+    .filter((x) => x)
+    .map((x) => x!);
 }
 
 export async function fetchActivityCouponsInfo(): Promise<CouponInfo[]> {

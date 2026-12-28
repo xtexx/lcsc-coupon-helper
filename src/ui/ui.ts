@@ -1,7 +1,8 @@
-import style from "./style.scss?style";
+import style from "./style.scss?inline";
+import unocss from "virtual:uno.css?inline";
 
 const cssStyle = new CSSStyleSheet();
-cssStyle.replaceSync(style.textContent);
+cssStyle.replaceSync(style + "\n" + unocss);
 
 export interface ShadowRootOptions {
   style?: HTMLStyleElement;
@@ -21,7 +22,7 @@ export function createShadowRoot(options: ShadowRootOptions) {
     host.style.zIndex = "2147483647";
   }
 
-  const shadowRoot = host.attachShadow({ mode: "open" });
+  const shadowRoot = host.attachShadow({ mode: "closed" });
 
   if (options.style) shadowRoot.append(options.style);
   shadowRoot.adoptedStyleSheets = [cssStyle];

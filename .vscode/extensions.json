@@ -1,3 +1,6 @@
 {
-  "recommendations": ["Vue.volar"]
+  "recommendations": [
+    "svelte.svelte-vscode",
+    "oxc.oxc-vscode"
+  ]
 }
