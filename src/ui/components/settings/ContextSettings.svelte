@@ -3,7 +3,7 @@
     import { context } from "../../../storage/caches.svelte";
 </script>
 
-<fieldset>
+<fieldset data-compact>
     <label>
         <input name="plus-mode" type="checkbox" role="switch" bind:checked={context.value.isPlus} />
         PLUS模式

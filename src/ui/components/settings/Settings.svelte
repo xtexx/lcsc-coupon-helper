@@ -6,29 +6,31 @@
     import ContextSettings from "./ContextSettings.svelte";
 </script>
 
-<details open>
-    <summary>数据缓存</summary>
-    <CacheStatus />
-</details>
-
-<hr />
-
-<details open>
-    <summary>上下文</summary>
-    <ContextSettings />
-</details>
-
-<hr />
-
-<details>
-    <summary>关于</summary>
-    <About />
-</details>
-
-{#if context.value.debug}
-    <hr />
-    <details>
-        <summary>调试</summary>
-        <Debug />
+<div>
+    <details open>
+        <summary>数据缓存</summary>
+        <CacheStatus />
     </details>
-{/if}
+
+    <hr />
+
+    <details open>
+        <summary>上下文</summary>
+        <ContextSettings />
+    </details>
+
+    <hr />
+
+    <details>
+        <summary>关于</summary>
+        <About />
+    </details>
+
+    {#if context.value.debug}
+        <hr />
+        <details>
+            <summary>调试</summary>
+            <Debug />
+        </details>
+    {/if}
+</div>
