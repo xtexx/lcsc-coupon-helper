@@ -7,11 +7,11 @@
     import { createPanel } from "./floating-window";
     import { currentPageType } from "./ui";
 
-    let cacheOutdated = $derived(Date.now() - cacheUpdatedTime.value >= 2 * 24 * 60 * 60 * 1000);
+    let cacheOutdated = $derived(Date.now() - cacheUpdatedTime.value >= 12 * 60 * 60 * 1000);
 </script>
 
 {#if cacheOutdated}
-    <p color="red">建议更新缓存</p>
+    <p class="color-red">建议更新缓存</p>
 {/if}
 {#if currentPageType === "cart"}
     <button onclick={() => createPanel("用券建议", CouponSuggestions)}>建议</button>
