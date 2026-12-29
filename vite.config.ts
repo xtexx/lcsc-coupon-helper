@@ -17,6 +17,8 @@ export default defineConfig({
         name: "LCSC Coupon Helper",
         namespace: "https://xtexx.eu.org",
         match: ["https://*.szlcsc.com/*"],
+        downloadURL: "https://dist.xtexx.eu.org/lcsc-coupon-helper/lcsc-coupon-helper.user.js",
+        updateURL: "https://dist.xtexx.eu.org/lcsc-coupon-helper/lcsc-coupon-helper.user.js",
       },
       build: {
         externalGlobals: {},
