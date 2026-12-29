@@ -1,5 +1,6 @@
 <script lang="ts">
     import { formatBrand, formatCatalog } from "../../../service/brand-catalog.svelte.ts";
+    import { cartService } from "../../../service/cart.svelte.ts";
     import { Coupon, type CouponInfo } from "../../../service/coupon.svelte.ts";
     import { context, userInfo } from "../../../storage/caches.svelte.ts";
     import type { MemberLevel, OrderType } from "../../../types/base";
@@ -135,4 +136,20 @@
             </li>
         {/if}
     </ul>
+    {#if result?.appliedProducts?.length}
+        <hr />
+        适用商品：
+        <ul>
+            {#each result.appliedProducts as productInfo}
+                <li>
+                    {const info = cartService.items?.find((p) => p.spn === productInfo.spn)}
+                    {#if info}
+                        {info.mpn}（{info.spn}）（{info.linePrice}元）
+                    {:else}
+                        {productInfo.spn}
+                    {/if}
+                </li>
+            {/each}
+        </ul>
+    {/if}
 </article>
