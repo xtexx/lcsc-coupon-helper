@@ -7,6 +7,7 @@ import { CatalogTree, Context, UserInfo } from "../types/base";
 import { usePersistentStore } from "./storage.svelte";
 
 export const context = usePersistentStore<Context>("context", {
+  debug: false,
   cart: "",
   isPlus: false,
   isStudent: false,

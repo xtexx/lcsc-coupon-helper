@@ -1,6 +1,6 @@
 <script lang="ts">
-    import { cartService } from "../../service/cart.svelte";
-    import { context } from "../../storage/caches.svelte";
+    import { cartService } from "../../../service/cart.svelte";
+    import { context } from "../../../storage/caches.svelte";
 </script>
 
 <fieldset>

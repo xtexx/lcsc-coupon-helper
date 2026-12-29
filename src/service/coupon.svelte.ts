@@ -181,7 +181,7 @@ export class Coupon {
     if (info.takenCount && info.totalCount && info.takenCount >= info.totalCount) return false;
 
     // 已领取数量
-    if (info.taken) return false;
+    if (info.taken || info.used) return false;
 
     return true;
   }

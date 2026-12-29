@@ -50,6 +50,7 @@ export type CartInfo = {
 };
 
 export type Context = {
+  debug: boolean;
   cart: string;
   isPlus: boolean;
   isStudent: boolean;

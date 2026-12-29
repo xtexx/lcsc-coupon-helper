@@ -1,11 +1,11 @@
 <script lang="ts">
-    import { searchProducts } from "../../api/stock";
-    import { combinationKey, type BrandCatalogGroup } from "../../service/brand-catalog.svelte";
-    import { cartService } from "../../service/cart.svelte";
-    import { Coupon, type CouponInfo } from "../../service/coupon.svelte";
-    import { findClosestPurchasePlans, type PurchasePlan as Plan } from "../../service/planner";
-    import { Product, type ProductInfo } from "../../service/product.svelte";
-    import { userInfo } from "../../storage/caches.svelte";
+    import { searchProducts } from "../../../api/stock";
+    import { combinationKey, type BrandCatalogGroup } from "../../../service/brand-catalog.svelte";
+    import { cartService } from "../../../service/cart.svelte";
+    import { Coupon, type CouponInfo } from "../../../service/coupon.svelte";
+    import { findClosestPurchasePlans, type PurchasePlan as Plan } from "../../../service/planner";
+    import { Product, type ProductInfo } from "../../../service/product.svelte";
+    import { userInfo } from "../../../storage/caches.svelte";
     import PurchasePlanConfig from "./PurchasePlanConfig.svelte";
 
     let { info }: { info: CouponInfo } = $props();

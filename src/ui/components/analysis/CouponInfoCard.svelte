@@ -1,8 +1,8 @@
 <script lang="ts">
-    import { formatBrand, formatCatalog } from "../../service/brand-catalog.svelte.ts";
-    import { Coupon, type CouponInfo } from "../../service/coupon.svelte.ts";
-    import { context, userInfo } from "../../storage/caches.svelte.ts";
-    import type { MemberLevel, OrderType } from "../../types/base";
+    import { formatBrand, formatCatalog } from "../../../service/brand-catalog.svelte.ts";
+    import { Coupon, type CouponInfo } from "../../../service/coupon.svelte.ts";
+    import { context, userInfo } from "../../../storage/caches.svelte.ts";
+    import type { MemberLevel, OrderType } from "../../../types/base";
 
     let {
         info,

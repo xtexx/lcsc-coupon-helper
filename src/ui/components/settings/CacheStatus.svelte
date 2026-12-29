@@ -1,8 +1,8 @@
 <script lang="ts">
-    import { Coupon } from "../../service/coupon.svelte.ts";
-    import { cacheUpdatedTime, updateCaches, userInfo } from "../../storage/caches.svelte";
-    import { activityCache } from "../../storage/caches.svelte";
-    import { useRelativeTime } from "../utils.svelte";
+    import { Coupon } from "../../../service/coupon.svelte.ts";
+    import { cacheUpdatedTime, updateCaches, userInfo } from "../../../storage/caches.svelte.ts";
+    import { activityCache } from "../../../storage/caches.svelte.ts";
+    import { useRelativeTime } from "../../utils.svelte.ts";
 
     let updatePromise = $state<Promise<void> | undefined>();
     let cacheUpdatedAt = $derived(new Date(cacheUpdatedTime.value));
@@ -18,15 +18,6 @@
 
 <p>
     <button onclick={startUpdateCache} data-compact>更新</button>
-    {#if cacheUpdatedAt}
-        <span>
-            最近更新于<time datetime={cacheUpdatedAt.toISOString()}>
-                {useRelativeTime(cacheUpdatedAt)()}
-            </time>
-        </span>
-    {:else}
-        <span class="color-red">无数据</span>
-    {/if}
     {#if updatePromise}
         {#await updatePromise}
             <span aria-busy="true">更新中……</span>
@@ -35,6 +26,14 @@
         {:catch err}
             <span class="color-red">失败：{err.message}</span>
         {/await}
+    {:else if cacheUpdatedAt}
+        <span>
+            最近更新于<time datetime={cacheUpdatedAt.toISOString()}>
+                {useRelativeTime(cacheUpdatedAt)()}
+            </time>
+        </span>
+    {:else}
+        <span class="color-red">无数据</span>
     {/if}
 </p>
 <p>

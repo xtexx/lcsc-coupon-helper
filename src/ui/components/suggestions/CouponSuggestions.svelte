@@ -1,6 +1,6 @@
 <script lang="ts">
-    import { cartService } from "../../service/cart.svelte";
-    import { couponService } from "../../service/coupon.svelte.ts";
+    import { cartService } from "../../../service/cart.svelte.ts";
+    import { couponService } from "../../../service/coupon.svelte.ts";
     import CouponSuggestion from "./CouponSuggestion.svelte";
 </script>
 

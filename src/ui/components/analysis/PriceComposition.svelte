@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { cartService } from "../../service/cart.svelte.ts";
+    import { cartService } from "../../../service/cart.svelte.ts";
 </script>
 
 <ul>

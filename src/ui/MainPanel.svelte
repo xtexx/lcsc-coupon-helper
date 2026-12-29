@@ -1,9 +1,9 @@
 <script lang="ts">
     import { cartService } from "../service/cart.svelte.ts";
     import { cacheUpdatedTime } from "../storage/caches.svelte";
-    import Analysis from "./components/Analysis.svelte";
-    import CouponSuggestions from "./components/CouponSuggestions.svelte";
-    import Settings from "./components/Settings.svelte";
+    import Analysis from "./components/analysis/Analysis.svelte";
+    import Settings from "./components/settings/Settings.svelte";
+    import CouponSuggestions from "./components/suggestions/CouponSuggestions.svelte";
     import { createPanel } from "./floating-window";
     import { currentPageType } from "./ui";
 

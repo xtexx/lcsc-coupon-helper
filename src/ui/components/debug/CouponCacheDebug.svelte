@@ -1,8 +1,8 @@
 <script lang="ts">
-    import { cartService } from "../../service/cart.svelte";
-    import { Coupon } from "../../service/coupon.svelte";
-    import { activityCache, userInfo } from "../../storage/caches.svelte";
-    import CouponInfoCard from "./CouponInfoCard.svelte";
+    import { cartService } from "../../../service/cart.svelte";
+    import { Coupon } from "../../../service/coupon.svelte";
+    import { activityCache, userInfo } from "../../../storage/caches.svelte";
+    import CouponInfoCard from "../analysis/CouponInfoCard.svelte";
 
     let { kind }: { kind: "activityCoupons" | "takenCoupons" } = $props();
 

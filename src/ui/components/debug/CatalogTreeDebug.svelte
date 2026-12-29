@@ -1,6 +1,6 @@
 <script lang="ts">
-    import { catalogTree } from "../../storage/caches.svelte";
-    import type { CatalogTree } from "../../types/base";
+    import { catalogTree } from "../../../storage/caches.svelte";
+    import type { CatalogTree } from "../../../types/base";
 
     let nodes = $derived(catalogTree.value);
 </script>

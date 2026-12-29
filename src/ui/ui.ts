@@ -1,3 +1,5 @@
+import { GM_info } from "$";
+
 import style from "./style.scss?inline";
 import unocss from "virtual:uno.css?inline";
 
@@ -31,6 +33,8 @@ export function createShadowRoot(options: ShadowRootOptions) {
     root: shadowRoot,
   };
 }
+
+export const devMode = GM_info.script.name.startsWith("server:");
 
 export type ShopPageType = null | "cart";
 

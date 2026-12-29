@@ -1,8 +1,8 @@
 <script lang="ts">
-    import { takeCoupon as claimCoupon } from "../../api/coupon.ts";
-    import type { CouponService } from "../../service/coupon.svelte.ts";
-    import { createPanel } from "../floating-window";
-    import PurchasePlan from "./PurchasePlan.svelte";
+    import { takeCoupon as claimCoupon } from "../../../api/coupon.ts";
+    import type { CouponService } from "../../../service/coupon.svelte.ts";
+    import { createPanel } from "../../floating-window.ts";
+    import PurchasePlan from "../planner/PurchasePlan.svelte";
 
     let { suggestion }: { suggestion: CouponService["suggestions"][number] } = $props();
     let { info, taken, result } = $derived(suggestion);

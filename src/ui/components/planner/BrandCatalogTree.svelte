@@ -1,5 +1,5 @@
 <script lang="ts">
-    import type { BrandCatalogNode } from "../../service/brand-catalog.svelte";
+    import type { BrandCatalogNode } from "../../../service/brand-catalog.svelte";
 
     let {
         nodes,

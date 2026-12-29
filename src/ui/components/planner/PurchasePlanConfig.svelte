@@ -7,9 +7,9 @@
         formatBrand,
         formatCatalog,
         type BrandCatalogGroup,
-    } from "../../service/brand-catalog.svelte";
-    import type { CouponInfo } from "../../service/coupon.svelte";
-    import { catalogTree } from "../../storage/caches.svelte";
+    } from "../../../service/brand-catalog.svelte";
+    import type { CouponInfo } from "../../../service/coupon.svelte";
+    import { catalogTree } from "../../../storage/caches.svelte";
     import BrandCatalogTree from "./BrandCatalogTree.svelte";
 
     let {
