@@ -35,8 +35,15 @@
         for (const { brand, catalog } of queries) {
             if (brand.id == null || catalog.id == null || catalog.id <= 0) continue;
             const list = await searchProducts(catalog.id, brand.id, 3);
-            for (const item of list) {
-                if (coupon.canUseOn(user, item)) bySpn.set(item.spn, item);
+            for (let item of list) {
+                if (coupon.canUseOn(user, item)) {
+                    if (item.maxBuyCount) {
+                        item.maxBuyCount = Math.min(item.maxBuyCount, item.stockCount);
+                    } else {
+                        item.maxBuyCount = item.stockCount;
+                    }
+                    bySpn.set(item.spn, item);
+                }
             }
         }
         const products = [...bySpn.values()].map((item) => new Product(item));
