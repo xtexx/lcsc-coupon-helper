@@ -19,6 +19,7 @@
 {/if}
 <hr />
 <button onclick={() => createPanel("设置", Settings)} data-compact>设置</button>
+<button onclick={() => cartService.itemsRefresh ++} data-compact>刷新</button>
 {#await cartService.itemsPromise}
     <span aria-busy="true">加载购物车……</span>
 {:catch err}

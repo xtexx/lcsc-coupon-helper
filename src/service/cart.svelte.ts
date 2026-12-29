@@ -25,11 +25,13 @@ export class CartService {
   );
 
   items = $state<ProductInfo[] | undefined>(undefined);
-  itemsPromise = $derived<Promise<void>>(
-    fetchCartItems(context.value.cart).then((res) => {
+  itemsRefresh = $state(0);
+  itemsPromise = $derived.by<Promise<void>>(() => {
+    void this.itemsRefresh;
+    return fetchCartItems(context.value.cart).then((res) => {
       this.items = res;
-    }),
-  );
+    });
+  });
 
   couponApplyInfos = $derived.by(() => {
     const products = this.items;
@@ -43,7 +45,9 @@ export class CartService {
 
   appliedCoupons = $derived(this.couponApplyInfos.filter(({ result }) => result.applied));
 
-  totalLinePrice = $derived(this.items?.reduce((a, b) => a + (b.linePrice ?? 0), 0) ?? 0);
+  totalLinePrice = $derived(
+    Math.floor((this.items?.reduce((a, b) => a + (b.linePrice ?? 0), 0) ?? 0) * 100) / 100,
+  );
   totalItemsCouponPrice = $derived(
     this.appliedCoupons
       .filter(({ result }) => !result.freight)
