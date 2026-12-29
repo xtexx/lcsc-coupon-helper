@@ -2,6 +2,7 @@
     import { takeCoupon as claimCoupon } from "../../../api/coupon.ts";
     import type { CouponService } from "../../../service/coupon.svelte.ts";
     import { createPanel } from "../../floating-window.ts";
+    import CouponInfoCard from "../analysis/CouponInfoCard.svelte";
     import PurchasePlan from "../planner/PurchasePlan.svelte";
 
     let { suggestion }: { suggestion: CouponService["suggestions"][number] } = $props();
@@ -12,6 +13,9 @@
         claimPromise = claimCoupon(info.uuid);
     }
 
+    function openDetails() {
+        createPanel("优惠券详情", CouponInfoCard, { info, result, debug: false });
+    }
     function openPlanner() {
         createPanel("凑单计划", PurchasePlan, { info });
     }
@@ -33,7 +37,8 @@
         <small class="color-gray">（{info.activityName}）</small>
     </header>
     <p>{#if result.needMoney}差{result.needMoney}元生效，{/if}可省{result.savedMoney}元</p>
-    <div>
+    <div data-compact>
+        <button onclick={openDetails}>详情</button>
         {#if !taken}
             {#if claimPromise}
                 {#await claimPromise}
@@ -44,11 +49,11 @@
                     <span class="color-red">领取失败：{err.message}</span>
                 {/await}
             {:else}
-                <button onclick={claim} data-compact>领取</button>
+                <button class="secondary" onclick={claim}>领取</button>
             {/if}
         {/if}
         {#if result.needMoney}
-            <button onclick={openPlanner} data-compact>凑单</button>
+            <button class="secondary" onclick={openPlanner}>凑单</button>
         {/if}
     </div>
 </article>
