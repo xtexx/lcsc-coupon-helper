@@ -3,12 +3,12 @@
   "version": "0.0.1",
   "private": true,
   "description": "立创商城优惠券助手",
-  "author": "xtex",
-  "license": "MIT",
   "homepage": "https://codeberg.org/xtex/lcsc-coupon-helper",
   "bugs": {
     "url": "https://codeberg.org/xtex/lcsc-coupon-helper/issues"
   },
+  "license": "MIT",
+  "author": "xtex",
   "repository": {
     "type": "git",
     "url": "https://codeberg.org/xtex/lcsc-coupon-helper.git"
