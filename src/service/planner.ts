@@ -128,15 +128,27 @@ function addTierCounts(
   target: number,
   limit: number,
 ) {
-  if (tier.firstCost >= target) return;
-  const window = (tier.length + 1) * tier.step;
-  for (let residue = 0; residue < tier.step && residue < target; residue++) {
+  const firstCost = tier.firstCost;
+  if (firstCost >= target) return;
+  const step = tier.step;
+  const window = (tier.length + 1) * step;
+  const residueCount = Math.min(step, target);
+  for (let residue = 0; residue < residueCount; residue++) {
+    const firstAdd = residue + Math.max(0, Math.ceil((firstCost - residue) / step)) * step;
+    const firstRemove =
+      residue + Math.max(0, Math.ceil((firstCost + window - residue) / step)) * step;
     let sum = 0;
-    for (let state = residue; state < target; state += tier.step) {
-      const addIndex = state - tier.firstCost;
-      if (addIndex >= 0) sum += previous[addIndex];
-      const removeIndex = addIndex - window;
-      if (removeIndex >= 0) sum -= previous[removeIndex];
+    let state = firstAdd;
+    const addOnlyEnd = Math.min(target, firstRemove);
+    for (; state < addOnlyEnd; state += step) {
+      sum += previous[state - firstCost];
+      if (sum > 0) {
+        const value = next[state] + sum;
+        next[state] = value >= limit ? limit : value;
+      }
+    }
+    for (; state < target; state += step) {
+      sum += previous[state - firstCost] - previous[state - firstCost - window];
       if (sum > 0) {
         const value = next[state] + sum;
         next[state] = value >= limit ? limit : value;
@@ -152,15 +164,22 @@ type Layer = {
 };
 
 function findCostRange(costs: Float64Array, count: number, value: number) {
-  let first = -1;
-  let total = 0;
-  for (let i = 0; i < count; i++) {
-    if (costs[i] === value) {
-      if (first < 0) first = i;
-      total++;
-    }
+  let lo = 0;
+  let hi = count;
+  while (lo < hi) {
+    const mid = lo + ((hi - lo) >>> 1);
+    if (costs[mid] < value) lo = mid + 1;
+    else hi = mid;
   }
-  return [first, total] as const;
+  if (lo === count || costs[lo] !== value) return [-1, 0] as const;
+  const first = lo;
+  hi = count;
+  while (lo < hi) {
+    const mid = lo + ((hi - lo) >>> 1);
+    if (costs[mid] <= value) lo = mid + 1;
+    else hi = mid;
+  }
+  return [first, lo - first] as const;
 }
 
 export function findClosestPurchasePlans(
