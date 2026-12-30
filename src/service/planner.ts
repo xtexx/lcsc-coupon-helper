@@ -88,13 +88,36 @@ function createCounts(length: number, limit: number): CountArray {
   return new Uint32Array(length);
 }
 
-function insertCost(costs: Float64Array, count: number, limit: number, cost: number): number {
+function insertCopies(
+  costs: Float64Array,
+  count: number,
+  limit: number,
+  cost: number,
+  copies: number,
+): number {
   if (count >= limit && cost >= costs[limit - 1]) return count;
-  let pos = count < limit ? count : limit - 1;
-  while (pos > 0 && costs[pos - 1] > cost) pos--;
-  const nextCount = Math.min(limit, count + 1);
-  for (let i = nextCount - 1; i > pos; i--) costs[i] = costs[i - 1];
-  costs[pos] = cost;
+  let lo = 0;
+  let hi = count;
+  while (lo < hi) {
+    const mid = lo + ((hi - lo) >>> 1);
+    if (costs[mid] <= cost) lo = mid + 1;
+    else hi = mid;
+  }
+  const pos = lo;
+  let take = copies;
+  if (take > 1) {
+    lo = 0;
+    hi = pos;
+    while (lo < hi) {
+      const mid = lo + ((hi - lo) >>> 1);
+      if (costs[mid] < cost) lo = mid + 1;
+      else hi = mid;
+    }
+    take = Math.min(take, limit - lo);
+  }
+  const nextCount = Math.min(limit, count + take);
+  costs.copyWithin(pos + take, pos, Math.max(pos, nextCount - take));
+  costs.fill(cost, pos, Math.min(pos + take, nextCount));
   return nextCount;
 }
 
@@ -195,7 +218,7 @@ export function findClosestPurchasePlans(
       for (const option of cheapOptions[i]) {
         const value = base + option.cost;
         if (targetCount === k && value >= targetScratch[k - 1]) break;
-        targetCount = insertCost(targetScratch, targetCount, k, value);
+        targetCount = insertCopies(targetScratch, targetCount, k, value, 1);
       }
     }
 
@@ -207,11 +230,8 @@ export function findClosestPurchasePlans(
         const start = need <= tier.firstCost ? 0 : Math.ceil((need - tier.firstCost) / tier.step);
         for (let index = start; index <= tier.length; index++) {
           const value = state + tier.firstCost + index * tier.step;
-          for (let copy = 0; copy < multiplicity; copy++) {
-            if (targetCount === k && value >= targetScratch[k - 1]) break;
-            targetCount = insertCost(targetScratch, targetCount, k, value);
-          }
           if (targetCount === k && value >= targetScratch[k - 1]) break;
+          targetCount = insertCopies(targetScratch, targetCount, k, value, multiplicity);
         }
       }
     }
