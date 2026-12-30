@@ -213,25 +213,42 @@ export function findClosestPurchasePlans(
     targetScratch.set(previous.targetCosts);
     let targetCount = previousTargetCount;
 
-    for (let r = 0; r < previousTargetCount; r++) {
-      const base = previous.targetCosts[r];
-      for (const option of cheapOptions[i]) {
-        const value = base + option.cost;
-        if (targetCount === k && value >= targetScratch[k - 1]) break;
-        targetCount = insertCopies(targetScratch, targetCount, k, value, 1);
+    if (targetCount < k || targetScratch[k - 1] > target) {
+      const options = cheapOptions[i];
+      const optionCount = options.length;
+      if (optionCount > 0) {
+        const cheapest = options[0].cost;
+        for (let r = 0; r < previousTargetCount; r++) {
+          const base = previous.targetCosts[r];
+          if (targetCount === k && base + cheapest >= targetScratch[k - 1]) break;
+          for (let o = 0; o < optionCount; o++) {
+            const value = base + options[o].cost;
+            if (targetCount === k && value >= targetScratch[k - 1]) break;
+            targetCount = insertCopies(targetScratch, targetCount, k, value, 1);
+          }
+        }
       }
-    }
 
-    for (let state = 0; state < target; state++) {
-      const multiplicity = previous.counts[state];
-      if (multiplicity === 0) continue;
-      for (const tier of tiers) {
-        const need = target - state;
-        const start = need <= tier.firstCost ? 0 : Math.ceil((need - tier.firstCost) / tier.step);
-        for (let index = start; index <= tier.length; index++) {
-          const value = state + tier.firstCost + index * tier.step;
-          if (targetCount === k && value >= targetScratch[k - 1]) break;
-          targetCount = insertCopies(targetScratch, targetCount, k, value, multiplicity);
+      outer: for (let state = 0; state < target; state++) {
+        if (targetCount === k && targetScratch[k - 1] === target) break;
+        const multiplicity = previous.counts[state];
+        if (multiplicity === 0) continue;
+        for (let t = 0; t < tiers.length; t++) {
+          const tier = tiers[t];
+          const firstCost = tier.firstCost;
+          const step = tier.step;
+          const tierLength = tier.length;
+          const need = target - state;
+          const start = need <= firstCost ? 0 : Math.ceil((need - firstCost) / step);
+          if (start > tierLength) continue;
+          const baseCost = state + firstCost;
+          if (targetCount === k && baseCost + start * step >= targetScratch[k - 1]) continue;
+          for (let index = start; index <= tierLength; index++) {
+            const value = baseCost + index * step;
+            if (targetCount === k && value >= targetScratch[k - 1]) break;
+            targetCount = insertCopies(targetScratch, targetCount, k, value, multiplicity);
+          }
+          if (targetCount === k && targetScratch[k - 1] === target) break outer;
         }
       }
     }
