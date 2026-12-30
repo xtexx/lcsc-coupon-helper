@@ -80,32 +80,75 @@ function cheapOptionsFor(tiers: PriceTier[], limit: number): PlanOption[] {
   return options.slice(0, limit);
 }
 
-function insertCost(costs: Float64Array, count: number, limit: number, cost: number): number {
+type CountArray = Uint8Array | Uint16Array | Uint32Array;
+
+function createCounts(length: number, limit: number): CountArray {
+  if (limit <= 0xff) return new Uint8Array(length);
+  if (limit <= 0xffff) return new Uint16Array(length);
+  return new Uint32Array(length);
+}
+
+function insertCopies(
+  costs: Float64Array,
+  count: number,
+  limit: number,
+  cost: number,
+  copies: number,
+): number {
   if (count >= limit && cost >= costs[limit - 1]) return count;
-  let pos = count < limit ? count : limit - 1;
-  while (pos > 0 && costs[pos - 1] > cost) pos--;
-  const nextCount = Math.min(limit, count + 1);
-  for (let i = nextCount - 1; i > pos; i--) costs[i] = costs[i - 1];
-  costs[pos] = cost;
+  let lo = 0;
+  let hi = count;
+  while (lo < hi) {
+    const mid = lo + ((hi - lo) >>> 1);
+    if (costs[mid] <= cost) lo = mid + 1;
+    else hi = mid;
+  }
+  const pos = lo;
+  let take = copies;
+  if (take > 1) {
+    lo = 0;
+    hi = pos;
+    while (lo < hi) {
+      const mid = lo + ((hi - lo) >>> 1);
+      if (costs[mid] < cost) lo = mid + 1;
+      else hi = mid;
+    }
+    take = Math.min(take, limit - lo);
+  }
+  const nextCount = Math.min(limit, count + take);
+  costs.copyWithin(pos + take, pos, Math.max(pos, nextCount - take));
+  costs.fill(cost, pos, Math.min(pos + take, nextCount));
   return nextCount;
 }
 
 function addTierCounts(
-  previous: Uint32Array,
-  next: Uint32Array,
+  previous: CountArray,
+  next: CountArray,
   tier: PriceTier,
   target: number,
   limit: number,
 ) {
-  if (tier.firstCost >= target) return;
-  const window = (tier.length + 1) * tier.step;
-  for (let residue = 0; residue < tier.step && residue < target; residue++) {
+  const firstCost = tier.firstCost;
+  if (firstCost >= target) return;
+  const step = tier.step;
+  const window = (tier.length + 1) * step;
+  const residueCount = Math.min(step, target);
+  for (let residue = 0; residue < residueCount; residue++) {
+    const firstAdd = residue + Math.max(0, Math.ceil((firstCost - residue) / step)) * step;
+    const firstRemove =
+      residue + Math.max(0, Math.ceil((firstCost + window - residue) / step)) * step;
     let sum = 0;
-    for (let state = residue; state < target; state += tier.step) {
-      const addIndex = state - tier.firstCost;
-      if (addIndex >= 0) sum += previous[addIndex];
-      const removeIndex = addIndex - window;
-      if (removeIndex >= 0) sum -= previous[removeIndex];
+    let state = firstAdd;
+    const addOnlyEnd = Math.min(target, firstRemove);
+    for (; state < addOnlyEnd; state += step) {
+      sum += previous[state - firstCost];
+      if (sum > 0) {
+        const value = next[state] + sum;
+        next[state] = value >= limit ? limit : value;
+      }
+    }
+    for (; state < target; state += step) {
+      sum += previous[state - firstCost] - previous[state - firstCost - window];
       if (sum > 0) {
         const value = next[state] + sum;
         next[state] = value >= limit ? limit : value;
@@ -115,20 +158,28 @@ function addTierCounts(
 }
 
 type Layer = {
-  counts: Uint32Array;
+  counts: CountArray;
   targetCosts: Float64Array;
+  targetCount: number;
 };
 
 function findCostRange(costs: Float64Array, count: number, value: number) {
-  let first = -1;
-  let total = 0;
-  for (let i = 0; i < count; i++) {
-    if (costs[i] === value) {
-      if (first < 0) first = i;
-      total++;
-    }
+  let lo = 0;
+  let hi = count;
+  while (lo < hi) {
+    const mid = lo + ((hi - lo) >>> 1);
+    if (costs[mid] < value) lo = mid + 1;
+    else hi = mid;
   }
-  return [first, total] as const;
+  if (lo === count || costs[lo] !== value) return [-1, 0] as const;
+  const first = lo;
+  hi = count;
+  while (lo < hi) {
+    const mid = lo + ((hi - lo) >>> 1);
+    if (costs[mid] <= value) lo = mid + 1;
+    else hi = mid;
+  }
+  return [first, lo - first] as const;
 }
 
 export function findClosestPurchasePlans(
@@ -156,56 +207,76 @@ export function findClosestPurchasePlans(
   const tiersList = products.map((product) => buildTiers(product, scale));
   const cheapOptions = tiersList.map((tiers) => cheapOptionsFor(tiers, k));
 
-  const initialCounts = new Uint32Array(target + 1);
-  const initialTargetCosts = new Float64Array(k);
-  if (target === 0) {
-    initialCounts[0] = 1;
-    initialTargetCosts[0] = 0;
-  } else {
-    initialCounts[0] = 1;
-  }
-  const layers: Layer[] = [{ counts: initialCounts, targetCosts: initialTargetCosts }];
+  const initialCounts = createCounts(target, k);
+  if (target > 0) initialCounts[0] = 1;
+  const initialTargetCosts = new Float64Array(target === 0 ? 1 : 0);
+  const initialTargetCount = target === 0 ? 1 : 0;
+  const layers: Layer[] = [
+    { counts: initialCounts, targetCosts: initialTargetCosts, targetCount: initialTargetCount },
+  ];
+  const targetScratch = new Float64Array(k);
 
   for (let i = 0; i < products.length; i++) {
     const previous = layers[i];
     const tiers = tiersList[i];
-    const counts = new Uint32Array(target + 1);
-    if (target > 0) counts.set(previous.counts.subarray(0, target));
-    for (const tier of tiers) addTierCounts(previous.counts, counts, tier, target, k);
-
-    const targetCosts = new Float64Array(k);
-    const previousTargetCount = previous.counts[target];
-    let targetCount = previousTargetCount;
-    for (let r = 0; r < previousTargetCount; r++) targetCosts[r] = previous.targetCosts[r];
-
-    for (let r = 0; r < previousTargetCount; r++) {
-      const base = previous.targetCosts[r];
-      for (const option of cheapOptions[i]) {
-        const value = base + option.cost;
-        if (targetCount === k && value >= targetCosts[k - 1]) break;
-        targetCount = insertCost(targetCosts, targetCount, k, value);
-      }
+    if (tiers.length === 0) {
+      layers.push(previous);
+      continue;
     }
 
-    for (let state = 0; state < target; state++) {
-      const multiplicity = previous.counts[state];
-      if (multiplicity === 0) continue;
-      for (const tier of tiers) {
-        const need = target - state;
-        const start = need <= tier.firstCost ? 0 : Math.ceil((need - tier.firstCost) / tier.step);
-        for (let index = start; index <= tier.length; index++) {
-          const value = state + tier.firstCost + index * tier.step;
-          for (let copy = 0; copy < multiplicity; copy++) {
-            if (targetCount === k && value >= targetCosts[k - 1]) break;
-            targetCount = insertCost(targetCosts, targetCount, k, value);
+    const counts = createCounts(target, k);
+    counts.set(previous.counts);
+    for (const tier of tiers) addTierCounts(previous.counts, counts, tier, target, k);
+
+    const previousTargetCount = previous.targetCount;
+    targetScratch.set(previous.targetCosts);
+    let targetCount = previousTargetCount;
+
+    if (targetCount < k || targetScratch[k - 1] > target) {
+      const options = cheapOptions[i];
+      const optionCount = options.length;
+      if (optionCount > 0) {
+        const cheapest = options[0].cost;
+        for (let r = 0; r < previousTargetCount; r++) {
+          const base = previous.targetCosts[r];
+          if (targetCount === k && base + cheapest >= targetScratch[k - 1]) break;
+          for (let o = 0; o < optionCount; o++) {
+            const value = base + options[o].cost;
+            if (targetCount === k && value >= targetScratch[k - 1]) break;
+            targetCount = insertCopies(targetScratch, targetCount, k, value, 1);
           }
-          if (targetCount === k && value >= targetCosts[k - 1]) break;
+        }
+      }
+
+      outer: for (let state = 0; state < target; state++) {
+        if (targetCount === k && targetScratch[k - 1] === target) break;
+        const multiplicity = previous.counts[state];
+        if (multiplicity === 0) continue;
+        for (let t = 0; t < tiers.length; t++) {
+          const tier = tiers[t];
+          const firstCost = tier.firstCost;
+          const step = tier.step;
+          const tierLength = tier.length;
+          const need = target - state;
+          const start = need <= firstCost ? 0 : Math.ceil((need - firstCost) / step);
+          if (start > tierLength) continue;
+          const baseCost = state + firstCost;
+          if (targetCount === k && baseCost + start * step >= targetScratch[k - 1]) continue;
+          for (let index = start; index <= tierLength; index++) {
+            const value = baseCost + index * step;
+            if (targetCount === k && value >= targetScratch[k - 1]) break;
+            targetCount = insertCopies(targetScratch, targetCount, k, value, multiplicity);
+          }
+          if (targetCount === k && targetScratch[k - 1] === target) break outer;
         }
       }
     }
 
-    counts[target] = targetCount;
-    layers.push({ counts, targetCosts });
+    layers.push({
+      counts,
+      targetCosts: targetScratch.slice(0, targetCount),
+      targetCount,
+    });
   }
 
   function reconstructBelow(
@@ -258,9 +329,9 @@ export function findClosestPurchasePlans(
       const previous = layers[layer - 1];
       const productIndex = layer - 1;
       const value = current.targetCosts[rank];
-      const [currentFirst] = findCostRange(current.targetCosts, current.counts[target], value);
+      const [currentFirst] = findCostRange(current.targetCosts, current.targetCount, value);
       rank -= currentFirst;
-      const previousTargetCount = previous.counts[target];
+      const previousTargetCount = previous.targetCount;
       const [firstValue, valueCount] = findCostRange(
         previous.targetCosts,
         previousTargetCount,
@@ -324,7 +395,7 @@ export function findClosestPurchasePlans(
   const finalLayer = layers[products.length];
   const results: PurchasePlan[] = [];
   const toPrice = (ticks: number) => Math.round((ticks * 100) / scale) / 100;
-  for (let rank = 0; rank < finalLayer.counts[target]; rank++) {
+  for (let rank = 0; rank < finalLayer.targetCount; rank++) {
     const picked: (PlanOption | undefined)[] = Array.from({ length: products.length });
     reconstructTarget(products.length, rank, picked);
     const items: PurchasePlanItem[] = [];
