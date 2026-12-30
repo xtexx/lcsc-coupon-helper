@@ -59,6 +59,7 @@ type ApiCouponInfo = Partial<{
   maxReliefAmount: number;
 
   minOrderMoney: number;
+  isOrderActualMoney: boolean;
   useChannel: string;
   grantLevel: string;
   customerType: string;
@@ -140,6 +141,7 @@ export function parseCouponInfo(info: ApiCouponInfo): CouponInfo {
         ? parseUseCouponOrderType(info.useCouponOrderType)
         : [],
     minPrice: Number(info.minOrderMoney ?? 0),
+    matchActualPrice: info.isOrderActualMoney === true,
     maxCountPerCustomer: Number(info.customerMaxNum ?? 1),
     includeCatalogs: parseInfo(info.catalogIds, info.catalogNames),
     includeBrands: parseInfo(info.brandIds, info.brandNames),

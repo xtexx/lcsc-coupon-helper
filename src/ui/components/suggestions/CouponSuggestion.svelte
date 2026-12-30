@@ -6,7 +6,7 @@
     import PurchasePlan from "../planner/PurchasePlan.svelte";
 
     let { suggestion }: { suggestion: CouponService["suggestions"][number] } = $props();
-    let { info, taken, result } = $derived(suggestion);
+    let { info, taken, result, coupon } = $derived(suggestion);
 
     let claimPromise = $state<Promise<Date> | undefined>();
     function claim() {
@@ -27,7 +27,7 @@
         {#if result.applied}
             <span class="badge bg-green-7">无需凑单</span>
         {/if}
-        {#if result.freight}
+        {#if coupon.isFreightCoupon}
             <span class="badge bg-fuchsia-6">运费券</span>
         {/if}
         {#if !taken}

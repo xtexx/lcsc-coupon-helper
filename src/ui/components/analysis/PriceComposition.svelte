@@ -1,5 +1,6 @@
 <script lang="ts">
     import { cartService } from "../../../service/cart.svelte.ts";
+    import { couponService } from "../../../service/coupon.svelte.ts";
 </script>
 
 <ul>
@@ -11,8 +12,8 @@
     </ol>
     <li>优惠券（共{cartService.totalItemsCouponPrice}元）</li>
     <ol>
-        {#each cartService.appliedCoupons as { info, result }}
-            {#if result.freight}
+        {#each couponService.appliedCouponResults as { info, result, coupon }}
+            {#if coupon.isFreightCoupon}
                 <li>-{result.savedMoney}元运费（{info.name}）</li>
             {:else}
                 <li>

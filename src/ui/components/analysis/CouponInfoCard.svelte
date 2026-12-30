@@ -1,7 +1,7 @@
 <script lang="ts">
     import { formatBrand, formatCatalog } from "../../../service/brand-catalog.svelte.ts";
     import { cartService } from "../../../service/cart.svelte.ts";
-    import { Coupon, type CouponInfo } from "../../../service/coupon.svelte.ts";
+    import { Coupon, type CouponResult, type CouponInfo } from "../../../service/coupon.svelte.ts";
     import { context, userInfo } from "../../../storage/caches.svelte.ts";
     import type { MemberLevel, OrderType } from "../../../types/base";
 
@@ -11,7 +11,7 @@
         debug = false,
     }: {
         info: CouponInfo;
-        result?: ReturnType<Coupon["applyOnCart"]>;
+        result?: CouponResult;
         debug: boolean;
     } = $props();
 
@@ -65,7 +65,7 @@
     {/if}
     <p>
         优惠：{discounts.join("、")}
-        {#if result?.freight}（运费）{/if}
+        {#if new Coupon(info).isFreightCoupon}（运费）{/if}
         {#if info.maxDiscountPrice}（最多减{info.maxDiscountPrice}元）{/if}
     </p>
     <hr />
@@ -75,10 +75,10 @@
             <li data-cond-meet={result ? result.appliedPrice >= info.minPrice : undefined}>
                 {#if result}
                     <span data-tooltip="目前计入{result.appliedPrice}元">
-                        满{info.minPrice}元可用
+                        {info.matchActualPrice ? "实付" : ""}满{info.minPrice}元可用
                     </span>
                 {:else}
-                    满{info.minPrice}元可用
+                    {info.matchActualPrice ? "实付" : ""}满{info.minPrice}元可用
                 {/if}
             </li>
         {/if}
@@ -146,7 +146,7 @@
                     {#if info}
                         {info.mpn}（{info.spn}）（{info.linePrice}元）
                     {:else}
-                        {productInfo.spn}
+                        {productInfo.mpn}（{productInfo.spn}）
                     {/if}
                 </li>
             {/each}

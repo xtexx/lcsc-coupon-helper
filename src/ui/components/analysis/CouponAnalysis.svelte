@@ -1,8 +1,10 @@
 <script lang="ts">
-    import { cartService } from "../../../service/cart.svelte.ts";
+    import { couponService } from "../../../service/coupon.svelte.ts";
     import CouponInfoCard from "./CouponInfoCard.svelte";
 </script>
 
-{#each cartService.couponApplyInfos as { info, result }}
-    <CouponInfoCard {info} {result} debug={false} />
+{#each couponService.couponResults as { info, result, taken }}
+    {#if taken}
+        <CouponInfoCard {info} {result} debug={false} />
+    {/if}
 {/each}

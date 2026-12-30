@@ -1,5 +1,13 @@
 import { activityCache, context, userInfo } from "../storage/caches.svelte";
-import type { BrandInfo, CatalogInfo, MemberLevel, OrderType, SPN, UserInfo } from "../types/base";
+import type {
+  BrandInfo,
+  CatalogInfo,
+  MemberLevel,
+  MPN,
+  OrderType,
+  SPN,
+  UserInfo,
+} from "../types/base";
 import { cartService } from "./cart.svelte";
 import type { ProductInfo } from "./product.svelte";
 
@@ -23,6 +31,7 @@ export type CouponInfo = {
   requireMobile: boolean;
   orderTypes: OrderType[];
   minPrice: number;
+  matchActualPrice: boolean;
   includeCatalogs: CatalogInfo[];
   includeBrands: BrandInfo[];
   includeProducts: SPN[];
@@ -43,11 +52,27 @@ export type CouponInfo = {
 
 export type CouponType = "discount" | "freight" | "mro_freight" | "product";
 
+export type CouponResult = {
+  applied: boolean;
+  appliedPrice: number;
+  appliedProducts: Array<{
+    spn: SPN;
+    name: string;
+    mpn: MPN;
+  }>;
+  savedMoney: number;
+  needMoney: number;
+};
+
 export class Coupon {
   info: CouponInfo;
 
   constructor(info: CouponInfo) {
     this.info = info;
+  }
+
+  get isFreightCoupon() {
+    return this.info.type === "freight" || this.info.type === "mro_freight";
   }
 
   private static matchesCatalog(catalog: CatalogInfo, product: ProductInfo): boolean {
@@ -126,7 +151,7 @@ export class Coupon {
     return this.isIncluded(product);
   }
 
-  applyOnCart(user: UserInfo, products: ProductInfo[]) {
+  applyOnCart(user: UserInfo, products: ProductInfo[]): CouponResult {
     let actualPrice = 0,
       appliedProductIds = [];
     for (const product of products) {
@@ -158,7 +183,6 @@ export class Coupon {
       appliedProducts: appliedProductIds,
       savedMoney: savedMoney / 100,
       needMoney: needMoney / 100,
-      freight: this.info.type === "freight" || this.info.type === "mro_freight",
     };
   }
 
@@ -189,28 +213,73 @@ export class Coupon {
 
 export class CouponService {
   allCoupons = $derived([
-    ...(activityCache.value.takenCoupons ?? []).map((info) => ({ info, taken: true })),
+    ...(activityCache.value.takenCoupons ?? []).map((info) => ({
+      info,
+      taken: true,
+      coupon: new Coupon(info),
+    })),
     ...(activityCache.value.activityCoupons ?? [])
       .filter((info) => new Coupon(info).canTake(userInfo.value))
-      .map((info) => ({ info, taken: false })),
+      .map((info) => ({ info, taken: false, coupon: new Coupon(info) })),
   ]);
 
+  nonFreightResults = $derived(
+    this.allCoupons
+      .filter(({ coupon }) => !coupon.isFreightCoupon)
+      .map((r) => ({
+        result: this.applyOnCart(r.coupon),
+        ...r,
+      })),
+  );
+  freightResults = $derived(
+    this.allCoupons
+      .filter(({ coupon }) => coupon.isFreightCoupon)
+      .map((r) => ({
+        result: this.applyOnCart(r.coupon),
+        ...r,
+      })),
+  );
+  couponResults = $derived([...this.nonFreightResults, ...this.freightResults]);
+
+  appliedCouponResults = $derived.by(() => {
+    return this.couponResults.filter(({ taken, result }) => taken && result.applied);
+  });
+
   suggestions = $derived.by(() => {
-    const products = cartService.items;
-    if (!products) return [];
-    const user = userInfo.value;
-    return this.allCoupons
-      .map(({ info, taken }) => ({
-        info,
-        taken,
-        result: new Coupon(info).applyOnCart(user, products),
-      }))
+    return this.couponResults
       .filter(({ taken, result }) => !taken || !result.applied)
       .filter(({ result }) => result.savedMoney >= 0)
       .filter(({ info }) => info.orderTypes.includes("mall_order"))
       .sort((a, b) => b.result.savedMoney - a.result.savedMoney)
       .sort((a, b) => Number(b.result.applied) - Number(a.result.applied));
   });
+
+  applyOnCart(coupon: Coupon): CouponResult {
+    if (coupon.isFreightCoupon && coupon.info.matchActualPrice) {
+      return coupon.applyOnCart(userInfo.value, [
+        {
+          spn: "VIRTUAL:CART",
+          name: "购物车结算",
+          mpn: "购物车结算",
+          isMro: coupon.info.type === "mro_freight",
+          mayUseCoupon: true,
+          stockCount: 1,
+          splitRatio: 1,
+          minBuyCount: 1,
+          maxBuyCount: 1,
+          prices: [
+            {
+              minCount: 0,
+              discount: 100,
+              price: cartService.finalItemsPrice,
+            },
+          ],
+          linePrice: cartService.finalItemsPrice,
+        },
+      ]);
+    }
+    return coupon.applyOnCart(userInfo.value, cartService.items ?? []);
+  }
 }
 
 export const couponService = new CouponService();

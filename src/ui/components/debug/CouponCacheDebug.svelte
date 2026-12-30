@@ -1,7 +1,6 @@
 <script lang="ts">
-    import { cartService } from "../../../service/cart.svelte";
-    import { Coupon } from "../../../service/coupon.svelte";
-    import { activityCache, userInfo } from "../../../storage/caches.svelte";
+    import { Coupon, couponService } from "../../../service/coupon.svelte";
+    import { activityCache } from "../../../storage/caches.svelte";
     import CouponInfoCard from "../analysis/CouponInfoCard.svelte";
 
     let { kind }: { kind: "activityCoupons" | "takenCoupons" } = $props();
@@ -10,9 +9,5 @@
 </script>
 
 {#each coupons as info}
-    <CouponInfoCard
-        {info}
-        result={new Coupon(info).applyOnCart(userInfo.value, cartService.items ?? [])}
-        debug={true}
-    />
+    <CouponInfoCard {info} result={couponService.applyOnCart(new Coupon(info))} debug={true} />
 {/each}
