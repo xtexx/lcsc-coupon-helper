@@ -67,7 +67,7 @@
 		"@antfu/install-pkg@2.1.0": {
 			"integrity": "sha512-sdg9NxU3zR4Mnawfbc/x6GB5Wf17WYud5qOuEuxXjaKpYpMkISSJEjItGebXJ2bQ4DIcly4NYH23mtkGJjvKUw==",
 			"dependencies": {
-				"package-manager-detector": "1.10.0",
+				"package-manager-detector": "1.11.0",
 				"tinyexec": "1.6.0",
 			},
 		},
@@ -1156,7 +1156,7 @@
 				"chokidar": "5.0.0",
 				"colorette": "2.0.20",
 				"consola": "3.4.2",
-				"magic-string": "1.5.3",
+				"magic-string": "1.5.4",
 				"pathe": "2.0.3",
 				"perfect-debounce": "2.1.0",
 				"tinyglobby": "0.2.17",
@@ -1177,7 +1177,7 @@
 		"@unocss/core@66.15.0": {
 			"integrity": "sha512-O8Rz+0HGOJR9mBOFqX0mxKCeH274iWEpmSd7e3RoD6Z+nmPlvtAIfeG/m1347eLmt3rJ56nzqMa1U7L2xAy+Aw==",
 			"dependencies": {
-				"magic-string": "1.5.3",
+				"magic-string": "1.5.4",
 				"unconfig": "7.5.0",
 			},
 		},
@@ -1218,7 +1218,7 @@
 				"@unocss/preset-mini": "66.15.0",
 				"@unocss/rule-utils": "66.15.0",
 				"devframe": "1.2.6",
-				"magic-string": "1.5.3",
+				"magic-string": "1.5.4",
 				"tinyglobby": "0.2.17",
 				"unplugin-utils": "0.3.2",
 			},
@@ -1334,7 +1334,7 @@
 				"@unocss/config": "66.15.0",
 				"@unocss/core": "66.15.0",
 				"chokidar": "5.0.0",
-				"magic-string": "1.5.3",
+				"magic-string": "1.5.4",
 				"pathe": "2.0.3",
 				"tinyglobby": "0.2.17",
 				"unplugin-utils": "0.3.2",
@@ -1345,7 +1345,7 @@
 			"integrity": "sha512-OoscGeEhBOMEak0DdjNNNHE7f8JkFxEbIqiKOaoS3OliTwpnVXGgpLt7LRCh4VDES/mqdeWh0UDsWDyoX7zR7w==",
 			"dependencies": {
 				"@unocss/core": "66.15.0",
-				"magic-string": "1.5.3",
+				"magic-string": "1.5.4",
 			},
 		},
 
@@ -1363,7 +1363,7 @@
 			},
 			"dependencies": {
 				"@unocss/core": "66.15.0",
-				"magic-string": "1.5.3",
+				"magic-string": "1.5.4",
 				"oxc-parser": "0.153.0",
 				"oxc-walker": "1.1.1",
 			},
@@ -1382,7 +1382,7 @@
 				"@unocss/core": "66.15.0",
 				"@unocss/rule-utils": "66.15.0",
 				"css-tree": "3.2.1",
-				"magic-string": "1.5.3",
+				"magic-string": "1.5.4",
 			},
 		},
 
@@ -1419,7 +1419,7 @@
 				"@unocss/core": "66.15.0",
 				"@unocss/inspector": "66.15.0",
 				"chokidar": "5.0.0",
-				"magic-string": "1.5.3",
+				"magic-string": "1.5.4",
 				"pathe": "2.0.3",
 				"tinyglobby": "0.2.17",
 				"unplugin-utils": "0.3.2",
@@ -1944,8 +1944,8 @@
 			},
 		},
 
-		"magic-string@1.5.3": {
-			"integrity": "sha512-0sEF9Kk18C0lziFk/Dkn8b3q4pCSNp19gNJeWY1FfjMFAjIgq/PgGCq9qzwoTRSVNRkR+lNG0lM7wnsncgmB1w==",
+		"magic-string@1.5.4": {
+			"integrity": "sha512-h3hh94s2g376Fvz58EmyQopu6y+lwzlFt16iMSfhm8WY9NMCxbBszS/n6vrFU8HwZZOc+INayL+kqTi6wcOtPw==",
 			"dependencies": {
 				"@jridgewell/sourcemap-codec": "1.6.0",
 			},
@@ -2204,8 +2204,8 @@
 			},
 		},
 
-		"package-manager-detector@1.10.0": {
-			"integrity": "sha512-FlC7wr4YYRfVyk1E3u3qwi7Vh6qVvPowYkHQSDEoSKCN0o0F7w0TzNfJSBb/1rwEQbU3c96Exx/2vMYiCIx+wQ==",
+		"package-manager-detector@1.11.0": {
+			"integrity": "sha512-HiGyGKQTLCkHDhTaAMMoxs72r4UeUPJrglRSTrj8QBCFcIQFJVU2jaEt2dMnZbiDFtg/ADjTjQRoXlX2uCrLEg==",
 		},
 
 		"path-key@3.1.1": {
